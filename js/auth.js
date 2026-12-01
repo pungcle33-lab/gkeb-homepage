@@ -124,6 +124,73 @@
     } catch { profile = null; }
   }
 
+  /** 소셜 로그인 첫 진입 시 profiles 행이 없으면 만들어 둔다 */
+  async function ensureProfile() {
+    await loadProfile();
+    if (!session || profile) return;
+    const meta = session.user?.user_metadata || {};
+    const name = meta.name || meta.nickname || meta.full_name || (session.user?.email || '').split('@')[0] || '회원';
+    try {
+      await api('/rest/v1/profiles', {
+        method: 'POST', token: session.access_token, prefer: 'resolution=merge-duplicates',
+        body: { id: session.user.id, name, email: session.user?.email || null, role: cfg.auth?.defaultRole || 'pending' }
+      });
+      await loadProfile();
+    } catch { /* 트리거가 이미 만들었다면 무시 */ }
+  }
+
+  /* ── 소셜 로그인 리다이렉트 처리 ───────────────────────────────────── */
+  /* Supabase는 redirect_to 뒤에 #access_token=… 을 붙여 돌려보낸다.
+     (redirect_to 에 #account 가 있어 "#account&access_token=…" 형태가 될 수 있음) */
+  function redirectParams() {
+    const hash = String(location.hash || '');
+    const query = String(location.search || '');
+    const hasHashToken = hash.includes('access_token=');
+    const hasError = /[#&?]error(_description)?=/.test(hash + query);
+    if (!hasHashToken && !hasError) return null;
+    const start = hash.indexOf('access_token=');
+    const params = new URLSearchParams(start >= 0 ? hash.slice(start) : hash.replace(/^#/, ''));
+    const q = new URLSearchParams(query);
+    return {
+      accessToken: params.get('access_token'),
+      refreshToken: params.get('refresh_token'),
+      expiresIn: Number(params.get('expires_in') || 3600),
+      error: params.get('error') || q.get('error'),
+      description: params.get('error_description') || q.get('error_description')
+    };
+  }
+
+  async function applyRedirect() {
+    const p = redirectParams();
+    if (!p) return;
+    const clean = location.pathname + location.search + '#account';
+    if (p.error || !p.accessToken) {
+      history.replaceState(null, '', clean);
+      message(`카카오 로그인을 완료하지 못했습니다.${p.description ? ` (${p.description})` : ' 다시 시도해 주세요.'}`, false);
+      render();
+      window.dispatchEvent(new HashChangeEvent('hashchange'));
+      return;
+    }
+    const token = p.accessToken;
+    try {
+      const user = await api('/auth/v1/user', { token });
+      session = {
+        access_token: token,
+        refresh_token: p.refreshToken,
+        expires_at: Math.floor(Date.now() / 1000) + p.expiresIn,
+        user
+      };
+      store.set(SESSION_KEY, session);
+      await ensureProfile();
+    } catch {
+      session = null;
+      message('로그인 정보를 확인하지 못했습니다. 다시 시도해 주세요.', false);
+    }
+    history.replaceState(null, '', clean);
+    render();
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+  }
+
   async function submitApplication(data) {
     if (configured && session) {
       await api('/rest/v1/memberships', {
@@ -340,11 +407,12 @@
     isConfigured: configured
   };
 
-  document.addEventListener('DOMContentLoaded', () => {
-    if (configured && session) loadProfile().then(render);
-    else render();
-  });
-  if (document.readyState !== 'loading') {
-    if (configured && session) loadProfile().then(render); else render();
+  async function boot() {
+    if (configured) await applyRedirect();
+    if (configured && session) await loadProfile();
+    render();
   }
+
+  document.addEventListener('DOMContentLoaded', boot);
+  if (document.readyState !== 'loading') boot();
 })();
