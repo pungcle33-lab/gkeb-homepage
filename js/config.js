@@ -32,8 +32,8 @@ window.GKEB_CONFIG = {
     youtube: 'https://m.youtube.com/@gkeb.2025'
   },
   supabase: {
-    url: '',            // 예: 'https://abcdefghijk.supabase.co'
-    anonKey: ''         // 예: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+    url: 'https://pzigzmchbiphwiehruil.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6aWd6bWNoYmlwaHdpZWhydWlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMzc1ODgsImV4cCI6MjExMTcxMzU4OH0.kecq68Elxb1Q1D_oOhItLXxeM85_9zco0tVJlWkq7xM'
   },
   auth: {
     kakao:  { enabled: false },

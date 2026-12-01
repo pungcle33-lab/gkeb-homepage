@@ -203,11 +203,17 @@
 
     grid.innerHTML = rows.map((c, i) => {
       const idx = state.courses.indexOf(c);
+      const line = (c.goal || '').split('\n')[0].replace(/\s+/g, ' ').trim();
+      const goal = line.length > 62 ? line.slice(0, 62) + '…' : line;
       return `<button class="course" data-course="${idx}">
-        <span class="course__cat">${esc(c.category)}</span>
-        <h3>${esc(c.title)}</h3>
-        <span class="course__by">${esc(c.instructor || '')}</span>
-        <span class="course__more">커리큘럼 보기 <span class="arw">↗</span></span>
+        <span class="course__thumb">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.title)} 교육 사진" loading="lazy">` : '<span class="course__thumb--empty">GKEB</span>'}</span>
+        <span class="course__body">
+          <span class="course__cat">${esc(c.category)}</span>
+          <h3>${esc(c.title)}</h3>
+          <span class="course__by">${esc(c.instructor || '')}</span>
+          ${goal ? `<span class="course__goal">${esc(goal)}</span>` : ''}
+          <span class="course__more">커리큘럼 보기 <span class="arw">↗</span></span>
+        </span>
       </button>`;
     }).join('');
 
@@ -221,14 +227,23 @@
   function openCourse(index) {
     const c = state.courses[index];
     if (!c) return;
-    /* 첫 줄은 '과정명 강사 : 이름 직책' 이라 제목·강사와 겹치므로 본문에서 뺀다. */
-    const lines = c.text.split('\n');
-    const body = /강사\s*:/.test(lines[0] || '') ? lines.slice(1).join('\n').trim() : c.text;
+    const block = (label, value, pre) => value
+      ? `<section class="mc-block"><h4>${label}</h4>${pre ? `<pre>${esc(value)}</pre>` : `<p>${esc(value)}</p>`}</section>`
+      : '';
     openModal(`<div class="modal-course">
-      <p class="cat">${esc(c.category)}</p>
-      <h3>${esc(c.title)}</h3>
-      <p class="by">${esc(c.instructor || '')}</p>
-      <pre>${esc(body)}</pre>
+      ${c.image ? `<figure class="mc-media"><img src="${esc(c.image)}" alt="${esc(c.title)} 교육 사진"></figure>` : ''}
+      <div class="mc-head">
+        <p class="cat">${esc(c.category)}</p>
+        <h3>${esc(c.title)}</h3>
+        <p class="by">${esc(c.instructor || '')}</p>
+      </div>
+      <div class="mc-body">
+        ${block('교육 목표', c.goal)}
+        ${block('교육 대상', c.audience)}
+        ${block('상세 커리큘럼', c.curriculum, true)}
+        ${block('비고 · 준비사항', c.notes)}
+        ${!c.goal && !c.curriculum ? `<pre class="mc-raw">${esc(c.text || '')}</pre>` : ''}
+      </div>
       <div class="actions">
         <a class="btn" href="${esc(cfg.contact?.phoneHref || 'tel:01076826287')}">교육 문의 <span class="arw">↗</span></a>
         <a class="btn btn--line" href="mailto:${esc(cfg.contact?.email || '')}?subject=${encodeURIComponent('[GKEB] ' + c.title + ' 문의')}">이메일 문의</a>
