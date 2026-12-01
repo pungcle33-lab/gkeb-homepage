@@ -1,3 +1,5 @@
+> 공개 주소: https://pungcle33-lab.github.io/gkeb-homepage/
+
 # GKEB 홈페이지 시안 v2 (gkeb-site-v2)
 
 기존 `gkeb-site/`(2026-12-02 수집본)를 바탕으로 다시 만든 **디자인 시안**입니다.

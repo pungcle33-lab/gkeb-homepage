@@ -244,3 +244,35 @@ Supabase → Authentication → URL Configuration
 - [ ] `#office`는 `officer`만 열리고, 비회원 API 호출은 RLS에서 차단됨
 - [ ] 카카오/구글 버튼 → 동의 화면 → `/#account`로 복귀 후 로그인 상태
 - [ ] 로그아웃 시 로컬 세션 삭제
+
+## 9. 현재 배포·설정 상태 (2026-12-02)
+
+| 항목 | 값 |
+|---|---|
+| 공개 사이트 | https://pungcle33-lab.github.io/gkeb-homepage/ |
+| GitHub 저장소 | https://github.com/pungcle33-lab/gkeb-homepage (public, `main` / root 배포) |
+| Supabase 프로젝트 | `gkeb-homepage` · ref `pzigzmchbiphwiehruil` · 리전 ap-northeast-2 (Seoul) |
+| Supabase URL | https://pzigzmchbiphwiehruil.supabase.co |
+| `config.js` | Project URL·anon public key 반영 완료 (service_role 키는 넣지 않음) |
+| Auth URL Configuration | Site URL `https://pungcle33-lab.github.io/gkeb-homepage`, Redirect `…/#account`, `…/**`, `http://localhost:3000/**` |
+| DB | `profiles`·`memberships`·`posts`·`files`·`audit_log` + 트리거 `handle_new_user`·`protect_profile_role`, 함수 `current_role`·`has_role`, RLS 정책 12개 적용 |
+| Storage | 비공개 버킷 `gkeb-files` 생성 (읽기: member 이상, 쓰기: admin) |
+| 카카오 / 구글 로그인 | **미연결** — 아래 10장 참고 |
+
+## 10. 남은 카카오·구글 로그인 연결 절차
+
+두 경우 모두 사용자 본인의 계정 인증이 필요합니다.
+
+**카카오** (카카오 계정 로그인 필요)
+1. https://developers.kakao.com → 애플리케이션 추가(앱 이름 예: GKEB 홈페이지)
+2. 플랫폼 → Web → 사이트 도메인 `https://pungcle33-lab.github.io` 등록
+3. 카카오 로그인 활성화, Redirect URI `https://pzigzmchbiphwiehruil.supabase.co/auth/v1/callback` 등록
+4. 동의항목: 닉네임(필수), 카카오계정(이메일)
+5. REST API 키(Client ID)와 Client Secret을 Supabase → Authentication → Providers → Kakao 에 입력 후 Enable
+
+**구글** (Google Cloud 사용을 위해 계정 2단계 인증 필요)
+1. pungcle33@gmail.com 계정에서 2단계 인증(2SV) 활성화 — 현재 이 설정이 없어 Google Cloud 콘솔 접근이 차단됩니다.
+2. Google Cloud Console → 새 프로젝트 생성 → API 및 서비스 → OAuth 동의 화면(외부, 게시)
+3. 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션) 생성, 승인된 리디렉션 URI `https://pzigzmchbiphwiehruil.supabase.co/auth/v1/callback`
+4. Client ID/Secret을 Supabase → Authentication → Providers → Google 에 입력 후 Enable
+5. 두 경우 모두 완료 후 `js/config.js`의 `auth.kakao.enabled` / `auth.google.enabled`를 `true`로 변경해 배포
