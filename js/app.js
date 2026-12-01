@@ -203,7 +203,7 @@
 
     grid.innerHTML = rows.map((c, i) => {
       const idx = state.courses.indexOf(c);
-      const line = (c.goal || '').split('\n')[0].replace(/\s+/g, ' ').trim();
+      const line = (c.goal || '').replace(/\s+/g, ' ').trim();
       const goal = line.length > 62 ? line.slice(0, 62) + '…' : line;
       return `<button class="course" data-course="${idx}">
         <span class="course__thumb">${c.image ? `<img src="${esc(c.image)}" alt="${esc(c.title)} 교육 사진" loading="lazy">` : '<span class="course__thumb--empty">GKEB</span>'}</span>
