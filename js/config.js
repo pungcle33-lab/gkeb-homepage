@@ -36,7 +36,7 @@ window.GKEB_CONFIG = {
     anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB6aWd6bWNoYmlwaHdpZWhydWlsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxMzc1ODgsImV4cCI6MjExMTcxMzU4OH0.kecq68Elxb1Q1D_oOhItLXxeM85_9zco0tVJlWkq7xM'
   },
   auth: {
-    kakao:  { enabled: false },
+    kakao:  { enabled: true },
     google: { enabled: false },
     /** 가입 직후 기본 역할. 관리자가 승인하면 'member' 로 바뀝니다. */
     defaultRole: 'pending',
