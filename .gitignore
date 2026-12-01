@@ -2,3 +2,4 @@ __pycache__/
 *.pyc
 .DS_Store
 tools/__pycache__/
+.supabase-db-password.txt
