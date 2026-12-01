@@ -1,0 +1,246 @@
+# GKEB 회원 인증·권한 구조 (Supabase)
+
+이 문서는 `gkeb-site-v2`의 로그인·회원가입·승인·자료실 권한을 실제로 켜는 절차입니다.
+시안 단계에서는 `js/config.js`의 값이 비어 있어 "미리보기 모드"로 동작합니다.
+
+## 1. 한눈에 보는 구조
+
+```
+브라우저 (index.html + js/auth.js)
+   │  fetch  (SDK 없이 REST 직접 호출)
+   ▼
+Supabase ── Auth        : 이메일/비밀번호, Kakao, Google (OAuth)
+         └─ Postgres    : profiles · memberships · posts · files
+                           ↑ RLS 로 역할(pending/member/officer/admin) 통제
+```
+
+- 회원가입 직후 역할은 `pending`. 관리자가 승인하면 `member`.
+- 운영진은 `officer`, 최고 관리자는 `admin`.
+- 자료 열람 권한은 **클라이언트 화면 숨김이 아니라 RLS**에서 결정합니다.
+
+| 역할 | 값 | 볼 수 있는 것 |
+|---|---|---|
+| 승인 대기 | `pending` | 내 정보·신청 상태 |
+| 회원 | `member` | 회원 자료실(`audience = member`), 전체 공개 자료 |
+| 운영진 | `officer` | 위 + 운영진 자료(`audience = officer`) |
+| 관리자 | `admin` | 위 + 회원 승인·직책 변경·감사 로그 |
+
+## 2. config.js 채우기
+
+```js
+// js/config.js
+supabase: {
+  url: 'https://<프로젝트ID>.supabase.co',
+  anonKey: '<anon public key>'
+},
+auth: {
+  kakao:  { enabled: true },
+  google: { enabled: true }
+}
+```
+
+- `anon key`는 공개되어도 되는 키입니다(권한은 RLS가 담당). **`service_role` 키는 절대 넣지 마세요.**
+- 값이 들어오면 `js/auth.js`가 자동으로 실제 인증 모드로 전환됩니다(코드 수정 불필요).
+
+## 3. 테이블 만들기 (SQL Editor에 붙여넣기)
+
+```sql
+-- 확장
+create extension if not exists pgcrypto;
+
+-- ① 회원 프로필 (auth.users 1:1)
+create table public.profiles (
+  id          uuid primary key references auth.users on delete cascade,
+  email       text,
+  name        text,
+  role        text not null default 'pending'
+              check (role in ('pending','member','officer','admin')),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+-- ② 가입 신청 (회원 정보)
+create table public.memberships (
+  id            uuid primary key default gen_random_uuid(),
+  user_id       uuid not null references auth.users on delete cascade,
+  name          text not null,
+  phone         text not null,
+  organization  text,
+  region        text,
+  type          text check (type in ('정회원','지부','지회','지사')),
+  status        text not null default 'pending'
+                check (status in ('pending','approved','suspended','rejected')),
+  expires       date,
+  created_at    timestamptz not null default now()
+);
+
+-- ③ 공지·교육자료
+create table public.posts (
+  id         uuid primary key default gen_random_uuid(),
+  title      text not null,
+  body       text not null,
+  audience   text not null default 'member'
+             check (audience in ('public','member','officer','admin')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- ④ 파일 자료실 (Storage 버킷: gkeb-files)
+create table public.files (
+  id           uuid primary key default gen_random_uuid(),
+  title        text not null,
+  description  text,
+  category     text,                       -- 회의록·교육자료·협회 규정·행사자료·입회 상담자료·기타
+  audience     text not null default 'member'
+               check (audience in ('public','member','officer','admin')),
+  storage_path text not null,
+  name         text,
+  mime         text,
+  size         bigint,
+  created_at   timestamptz not null default now()
+);
+
+-- ⑤ 변경 기록
+create table public.audit_log (
+  id         bigserial primary key,
+  actor      uuid references auth.users,
+  action     text,
+  target     text,
+  created_at timestamptz not null default now()
+);
+```
+
+### 회원가입 시 프로필 자동 생성
+
+```sql
+create function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  insert into public.profiles (id, email, name, role)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data->>'name', split_part(new.email,'@',1)),
+    'pending'
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function public.handle_new_user();
+```
+
+### 역할 확인 도우미
+
+```sql
+create function public.current_role()
+returns text
+language sql stable security definer set search_path = public
+as $$
+  select coalesce((select role from public.profiles where id = auth.uid()), 'guest');
+$$;
+
+create function public.has_role(roles text[])
+returns boolean
+language sql stable
+as $$ select public.current_role() = any(roles); $$;
+```
+
+## 4. RLS 정책
+
+```sql
+alter table public.profiles     enable row level security;
+alter table public.memberships  enable row level security;
+alter table public.posts        enable row level security;
+alter table public.files        enable row level security;
+alter table public.audit_log    enable row level security;
+
+-- profiles: 본인 조회/이름 수정, 관리자는 전체
+create policy "own profile read"   on public.profiles
+  for select using (auth.uid() = id or public.has_role(array['admin']));
+create policy "own profile update" on public.profiles
+  for update using (auth.uid() = id)
+  with check (auth.uid() = id and role = (select role from public.profiles p where p.id = auth.uid()));
+create policy "admin profile all"  on public.profiles
+  for all using (public.has_role(array['admin'])) with check (public.has_role(array['admin']));
+
+-- memberships: 본인 신청 조회·생성, 관리자는 전체
+create policy "own membership read" on public.memberships
+  for select using (auth.uid() = user_id or public.has_role(array['admin']));
+create policy "own membership insert" on public.memberships
+  for insert with check (auth.uid() = user_id and status = 'pending');
+create policy "admin membership all" on public.memberships
+  for all using (public.has_role(array['admin'])) with check (public.has_role(array['admin']));
+
+-- posts: 공개 글은 누구나, 나머지는 역할별
+create policy "posts read" on public.posts
+  for select using (
+    audience = 'public'
+    or (audience = 'member'  and public.has_role(array['member','officer','admin']))
+    or (audience = 'officer' and public.has_role(array['officer','admin']))
+    or (audience = 'admin'   and public.has_role(array['admin']))
+  );
+create policy "posts admin write" on public.posts
+  for all using (public.has_role(array['admin'])) with check (public.has_role(array['admin']));
+
+-- files: 같은 규칙
+create policy "files read" on public.files
+  for select using (
+    audience = 'public'
+    or (audience = 'member'  and public.has_role(array['member','officer','admin']))
+    or (audience = 'officer' and public.has_role(array['officer','admin']))
+    or (audience = 'admin'   and public.has_role(array['admin']))
+  );
+create policy "files officer write" on public.files
+  for all using (public.has_role(array['admin'])) with check (public.has_role(array['admin']));
+
+-- audit_log: 관리자만
+create policy "audit admin" on public.audit_log
+  for all using (public.has_role(array['admin'])) with check (public.has_role(array['admin']));
+```
+
+> 승인 처리 예시(관리자 화면 또는 SQL):
+> ```sql
+> update public.memberships set status='approved', expires='2027-12-31' where id = '...';
+> update public.profiles set role='member' where id = '<user_id>';
+> ```
+
+## 5. 카카오 로그인
+
+1. [Kakao Developers](https://developers.kakao.com) → 애플리케이션 추가.
+2. **플랫폼 → Web** 에 사이트 도메인 등록(`https://gkeb.example.com`).
+3. **카카오 로그인** 활성화, Redirect URI에
+   `https://<프로젝트ID>.supabase.co/auth/v1/callback` 등록.
+4. **동의항목**에서 닉네임(필수), 카카오계정(이메일) 동의 설정.
+5. Supabase → Authentication → Providers → Kakao 에 REST API 키(Client ID)와 Client Secret 입력 후 Enable.
+6. `config.js`의 `auth.kakao.enabled = true`.
+
+## 6. 구글 로그인
+
+1. Google Cloud Console → OAuth 동의 화면 구성(외부, 게시).
+2. 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션) 생성.
+3. 승인된 리디렉션 URI: `https://<프로젝트ID>.supabase.co/auth/v1/callback`.
+4. Supabase → Authentication → Providers → Google 에 Client ID/Secret 입력 후 Enable.
+5. `config.js`의 `auth.google.enabled = true`.
+
+## 7. 사이트 URL 설정
+
+Supabase → Authentication → URL Configuration
+
+- Site URL: `https://<사이트 도메인>`
+- Redirect URLs: `https://<사이트 도메인>/#account` (시안은 해시 라우팅)
+
+## 8. 동작 확인 체크리스트
+
+- [ ] 이메일로 회원가입 → 메일 인증 → 로그인 → `profiles` 행이 `pending`으로 생성됨
+- [ ] 가입 신청 폼 제출 → `memberships` 행 생성(`status=pending`)
+- [ ] 관리자 계정으로 `role`을 `member`로 변경 → `#member` 자료실이 열림
+- [ ] `#office`는 `officer`만 열리고, 비회원 API 호출은 RLS에서 차단됨
+- [ ] 카카오/구글 버튼 → 동의 화면 → `/#account`로 복귀 후 로그인 상태
+- [ ] 로그아웃 시 로컬 세션 삭제
