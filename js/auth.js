@@ -763,13 +763,13 @@
         <label for="ev-place">장소</label>
         <input id="ev-place" name="location" value="${esc(d.location || '')}" placeholder="예: 광주 아이와즈 3층">
       </div>
+      <div class="field is-wide">
+        <label for="ev-link">신청 · 안내 링크</label>
+        <input id="ev-link" name="link_url" type="url" value="${esc(d.link_url || '')}" placeholder="https://...">
+      </div>
       <div class="field is-full">
         <label for="ev-desc">설명</label>
         <textarea id="ev-desc" name="description" placeholder="회원에게 보여 줄 한두 줄 안내">${esc(d.description || '')}</textarea>
-      </div>
-      <div class="field is-full">
-        <label for="ev-link">신청 · 안내 링크</label>
-        <input id="ev-link" name="link_url" type="url" value="${esc(d.link_url || '')}" placeholder="https://...">
       </div>
       <label class="adm-evform__check"><input type="checkbox" name="is_public" ${d.is_public === false ? '' : 'checked'}> 홈페이지에 공개 (해제하면 관리자만 볼 수 있습니다)</label>
       <div class="adm-evform__act">

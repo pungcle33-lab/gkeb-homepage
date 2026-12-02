@@ -1447,7 +1447,7 @@ select:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgba(32,36,3
 .adm-evform .field.is-full{grid-column:span 12}
 .adm-evform .field label{display:block;font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
 .adm-evform input,.adm-evform select,.adm-evform textarea{
-  width:100%;padding:10px 12px;border:1px solid var(--line);background:#fff;font-size:13px;border-radius:0;font-family:inherit
+  width:100%;padding:10px 12px;border:1px solid var(--line);background-color:#fff;font-size:13px;border-radius:0;font-family:inherit
 }
 .adm-evform textarea{resize:vertical;min-height:66px;line-height:1.6}
 .adm-evform select{background-position:right 10px center;padding-right:28px}
