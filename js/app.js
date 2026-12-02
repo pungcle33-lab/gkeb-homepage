@@ -201,7 +201,7 @@
 
   const groupOrder = ['경영', '교육', 'PMU', '속눈썹', '피부', '네일', '기타 기술', '지부·지회'];
 
-  const profileSrc = p => p.photo ? `profiles/${encodeURIComponent(p.photo)}` : '';
+  const profileSrc = p => p.photo ? `profiles/${encodeURIComponent(p.photo)}?v=20261202l` : '';
 
   function peopleChipsHTML() {
     const groups = groupOrder.filter(g => state.people.some(p => p.group === g));
