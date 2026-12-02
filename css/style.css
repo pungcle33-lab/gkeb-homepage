@@ -1466,6 +1466,8 @@ select:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgba(32,36,3
 @media (max-width:760px){
   .hschedule__grid{grid-template-columns:1fr}
   .hschedule__card:last-child:nth-child(odd){grid-column:auto}
+  .hschedule__card{padding:17px 18px 15px}
+  .hschedule__card:nth-child(n+3){display:none}
   .sched-item{grid-template-columns:1fr;gap:12px;padding:20px 0}
   .sched-item__date{display:flex;align-items:baseline;gap:10px}
   .sched-item__date span{margin-top:0}
