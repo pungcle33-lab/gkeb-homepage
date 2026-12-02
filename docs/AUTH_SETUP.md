@@ -257,18 +257,27 @@ Supabase → Authentication → URL Configuration
 | Auth URL Configuration | Site URL `https://pungcle33-lab.github.io/gkeb-homepage`, Redirect `…/#account`, `…/**`, `http://localhost:3000/**` |
 | DB | `profiles`·`memberships`·`posts`·`files`·`audit_log` + 트리거 `handle_new_user`·`protect_profile_role`, 함수 `current_role`·`has_role`, RLS 정책 12개 적용 |
 | Storage | 비공개 버킷 `gkeb-files` 생성 (읽기: member 이상, 쓰기: admin) |
-| 카카오 / 구글 로그인 | **미연결** — 아래 10장 참고 |
+| 카카오 로그인 | **연결 완료** (2026-12-02) — 아래 표 참고 |
+| 구글 로그인 | **미연결** — 아래 10장 참고 |
 
-## 10. 남은 카카오·구글 로그인 연결 절차
+**카카오 로그인 설정값 (2026-12-02 적용)**
 
-두 경우 모두 사용자 본인의 계정 인증이 필요합니다.
+| 항목 | 값 |
+|---|---|
+| Kakao 앱 | `GKEB 홈페이지` (앱 ID 1675279 · 카테고리 교육 · 개인 개발자 비즈 앱) |
+| REST API 키 (Client ID) | `1448d25f06abf05855f4f7be1b503d7b` |
+| Client Secret | 발급·활성화 후 Supabase Kakao Provider 에만 입력 (문서·저장소에는 기재하지 않음) |
+| Redirect URI | `https://pzigzmchbiphwiehruil.supabase.co/auth/v1/callback` |
+| 동의항목 | 닉네임(필수), 카카오계정(이메일)(필수), 프로필 사진(선택) |
+| Supabase Provider | Kakao Enabled · Allow users without an email 켜짐 |
+| `config.js` | `auth.kakao.enabled = true` (구글은 `false` 유지) |
 
-**카카오** (카카오 계정 로그인 필요)
-1. https://developers.kakao.com → 애플리케이션 추가(앱 이름 예: GKEB 홈페이지)
-2. 플랫폼 → Web → 사이트 도메인 `https://pungcle33-lab.github.io` 등록
-3. 카카오 로그인 활성화, Redirect URI `https://pzigzmchbiphwiehruil.supabase.co/auth/v1/callback` 등록
-4. 동의항목: 닉네임(필수), 카카오계정(이메일)
-5. REST API 키(Client ID)와 Client Secret을 Supabase → Authentication → Providers → Kakao 에 입력 후 Enable
+> 카카오 `account_email` 동의항목은 **비즈 앱**에서만 설정할 수 있다. Supabase Auth 의 Kakao Provider 는 이 스코프를 항상 함께 요청하므로, 비즈 앱이 아니면 `KOE205` 오류로 로그인이 막힌다. 그래서 앱을 개인 개발자 비즈 앱으로 전환했다(앱 아이콘 등록 + 전환 목적 `이메일 필수 동의`).
+> 소셜 로그인 복귀 시 토큰은 `#account#access_token=…` 형태로 돌아오며, `js/auth.js` 의 `applyRedirect()` 가 이를 읽어 세션을 저장하고 `#account` 로 정리한다.
+
+## 10. 남은 구글 로그인 연결 절차
+
+사용자 본인의 계정 인증이 필요합니다.
 
 **구글** (Google Cloud 사용을 위해 계정 2단계 인증 필요)
 1. pungcle33@gmail.com 계정에서 2단계 인증(2SV) 활성화 — 현재 이 설정이 없어 Google Cloud 콘솔 접근이 차단됩니다.
