@@ -192,19 +192,6 @@
    "source": "GKEB 협회안내서-fa657a04bab84af19936cb2c23eec53f.pdf"
   },
   {
-   "id": "GKEB_협회_정의",
-   "title": "협회 정의",
-   "note": "협회 정의·비전 자료 · 42쪽",
-   "file": "downloads/docs/GKEB_협회_정의.pdf",
-   "thumb": "downloads/thumbs/GKEB_협회_정의.png",
-   "size": 41642514,
-   "sizeText": "39.7 MB",
-   "ext": "PDF",
-   "audience": "public",
-   "preview": true,
-   "source": "GKEB 글로벌 대한 뷰티 기술 교육 협회 정의-7470a95100f1465e9ce5a282acd927fc.pdf"
-  },
-  {
    "id": "GKEB_협회_1장_안내서",
    "title": "협회 1장 안내서",
    "note": "한 장 요약 안내서 · JPG",
@@ -219,6 +206,21 @@
   }
  ],
  "officerDocs": [
+  {
+   "id": "GKEB_협회_정의",
+   "title": "협회 정의",
+   "note": "협회 정의·비전 자료 · 42쪽",
+   "thumb": "downloads/thumbs/GKEB_협회_정의.png",
+   "size": 41642514,
+   "sizeText": "39.7 MB",
+   "ext": "PDF",
+   "audience": "officer",
+   "preview": true,
+   "source": "GKEB 글로벌 대한 뷰티 기술 교육 협회 정의-7470a95100f1465e9ce5a282acd927fc.pdf",
+   "storageBucket": "gkeb-files",
+   "storagePath": "office/GKEB_association_definition_42p.pdf",
+   "downloadName": "GKEB_협회_정의.pdf"
+  },
   {
    "id": "GKEB_입회상담교육_QnA추가",
    "title": "입회 상담 교육 Q&A",

@@ -286,7 +286,7 @@ Supabase → Authentication → URL Configuration
 | `config.js` | Project URL·anon public key 반영 완료 (service_role 키는 넣지 않음) |
 | Auth URL Configuration | Site URL `https://pungcle33-lab.github.io/gkeb-homepage`, Redirect `…/#account`, `…/**`, `http://localhost:3000/**` |
 | DB | `profiles`·`memberships`·`posts`·`files`·`audit_log`·`events`(협회 일정) + 트리거 `handle_new_user`·`protect_profile_role`·`touch_events_updated_at`, 함수 `current_role`·`has_role`, RLS 정책 적용 |
-| Storage | 비공개 버킷 `gkeb-files` — 읽기: `office/`는 officer 이상, 그 외 member 이상 / 쓰기: admin. 운영진 문서 2종은 `office/`에 보관하고 저장소 `downloads/office/`에서는 제거 |
+| Storage | 비공개 버킷 `gkeb-files` — 읽기: `office/`는 officer 이상, 그 외 member 이상 / 쓰기: admin. 운영진 문서 3종(협회 정의·입회 상담 Q&A·상담 매뉴얼 치트시트)은 `office/`에 보관하고 저장소 `downloads/docs/`·`downloads/office/`에서는 제거 |
 | 카카오 로그인 | **연결 완료** (2026-12-02) — 아래 표 참고 |
 | 구글 로그인 | **미연결** — 아래 10장 참고 |
 
@@ -382,7 +382,7 @@ Supabase → Authentication → URL Configuration
 
 GitHub Pages는 정적 호스팅이라 `downloads/office/*.pdf`가 그대로 공개됩니다. 그래서
 
-1. 운영진 문서 2종을 Supabase Storage 비공개 버킷 `gkeb-files/office/`로 옮기고,
+1. 운영진 문서 3종(협회 정의·입회 상담 Q&A·상담 매뉴얼 치트시트)을 Supabase Storage 비공개 버킷 `gkeb-files/office/`로 옮기고,
 2. 저장소의 `downloads/office/` 폴더를 삭제했으며,
 3. 비회원·`pending`이 버킷을 읽지 못하도록 `storage.objects` RLS를 적용했습니다.
 

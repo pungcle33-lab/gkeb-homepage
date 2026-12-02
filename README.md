@@ -47,7 +47,7 @@ gkeb-site-v2/
 ├─ js/auth.js              이메일/비밀번호·카카오·구글 로그인, 가입 신청, 계정 화면
 ├─ data/people.json        운영진 35명 (이름·직책·분야·사진 파일)
 ├─ data/courses.json       교육과정 93개 (title, category, instructor, text)
-├─ data/assets.json        자료실 파일 목록(로고 13종·ZIP·안내 문서 3종·운영진 문서 2종)
+├─ data/assets.json        자료실 파일 목록(로고 13종·ZIP·공용 문서 2종·운영진 문서 3종)
 ├─ data/events.json        협회 일정 기본값(Supabase 연결 실패 시 대체 표시)
 ├─ downloads/logos/        로고 원본 13종 + GKEB_로고_전체패키지.zip
 ├─ downloads/docs/         공용 안내 자료 3종
@@ -152,13 +152,13 @@ gkeb-site-v2/
 
 ### 안내 문서
 
-- `downloads/docs/` — `GKEB_협회안내서.pdf`(8쪽), `GKEB_협회_정의.pdf`(42쪽 · 39.7 MB), `GKEB_협회_1장_안내서.jpg`
-- 운영진 자료 2종(`입회 상담 교육 Q&A` 16쪽, `상담 매뉴얼·운영진용 치트시트` 2장)은 **비공개 Supabase Storage `gkeb-files/office/`** 에 두고 운영진·관리자 계정만 서명 URL로 내려받습니다. 저장소의 `downloads/office/` 는 제거했습니다 (`docs/AUTH_SETUP.md` 13장).
+- `downloads/docs/` — `GKEB_협회안내서.pdf`(8쪽), `GKEB_협회_1장_안내서.jpg` (둘 다 전체 공개)
+- 운영진 자료 3종(`협회 정의` 42쪽 · 39.7 MB, `입회 상담 교육 Q&A` 16쪽, `상담 매뉴얼·운영진용 치트시트` 2장)은 **비공개 Supabase Storage `gkeb-files/office/`** 에 두고 운영진·관리자 계정만 서명 URL로 내려받습니다. 저장소의 `downloads/docs/`·`downloads/office/` 정적 PDF는 제거했습니다 (`docs/AUTH_SETUP.md` 13장).
 
 ### 화면
 
 - `#member`(회원 자료실): ① 공용 자료 3종 → ② 브랜드 자료(로고 13종 + ZIP) → ③ 회원 전용 자료(승인 후) 순서. 각 카드는 썸네일 클릭 시 큰 미리보기, 아래 버튼으로 실제 파일 다운로드.
-- `#office`(운영진 자료): ① 입회 상담·운영 자료 2종 → ② 로고 자료 → ③ 운영진 전용 자료(승인 후).
+- `#office`(운영진 자료): ① 입회 상담·운영 자료 3종(협회 정의·입회 상담 Q&A·상담 매뉴얼 치트시트) → ② 로고 자료 → ③ 운영진 전용 자료(승인 후).
 - `#resources`·`#library` 해시는 각각 `#office`·`#member`로 연결되는 별칭입니다.
 - 썸네일은 PDF 첫 페이지를 렌더해 만들었고(`tools/build_assets.py`), 카드의 형식 칩(AI·PDF·PNG·JPG)으로 걸러 볼 수 있습니다.
 

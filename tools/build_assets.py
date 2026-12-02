@@ -2,8 +2,8 @@
 """GKEB 자료실 파일 정리 스크립트.
 
 - 로고 원본(12종, 중복 1건 제외 11개 이미지 + AI·PDF)을 downloads/logos/ 로 복사
-- 협회 안내 문서 3종을 downloads/docs/ 로 복사
-- 운영진용 문서 2종은 Supabase Storage(gkeb-files/office/)에 업로드하고 저장소에는 두지 않는다
+- 협회 안내 문서 2종을 downloads/docs/ 로 복사
+- 운영진용 문서 3종(입회 상담 Q&A·상담 매뉴얼 치트시트·협회 정의)은 Supabase Storage(gkeb-files/office/)에 업로드하고 저장소에는 두지 않는다
 - 카드 미리보기용 썸네일(downloads/thumbs/) 생성, PDF는 첫 페이지를 이미지로 렌더
 - 로고 전체 패키지 ZIP 생성
 - 화면에서 쓰는 data/assets.json 생성
@@ -44,11 +44,11 @@ LOGOS = [
 
 DOCS = [
     ('협회안내서-fa65', 'docs', 'GKEB_협회안내서.pdf', '협회 안내서',
-     '협회 소개·가입 안내 · 8쪽', 'member'),
-    ('정의-7470', 'docs', 'GKEB_협회_정의.pdf', '협회 정의',
-     '협회 정의·비전 자료 · 42쪽', 'member'),
+     '협회 소개·가입 안내 · 8쪽', 'public'),
+    ('정의-7470', 'office', 'GKEB_협회_정의.pdf', '협회 정의',
+     '협회 정의·비전 자료 · 42쪽', 'officer'),
     ('63BBAD67', 'docs', 'GKEB_협회_1장_안내서.jpg', '협회 1장 안내서',
-     '한 장 요약 안내서 · JPG', 'member'),
+     '한 장 요약 안내서 · JPG', 'public'),
     ('QnA추가-227b', 'office', 'GKEB_입회상담교육_QnA추가.pdf', '입회 상담 교육 Q&A',
      '입회 상담 교육 Q&A 추가 · 16쪽', 'officer'),
     ('치트시트_A4-d2d5', 'office', 'GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4.pdf', '상담 매뉴얼 · 운영진용 치트시트',
@@ -62,6 +62,12 @@ ZIP_NAME = 'GKEB_로고_전체패키지.zip'
 STORAGE_NAMES = {
     'GKEB_입회상담교육_QnA추가.pdf': 'GKEB_admission_QnA_16p.pdf',
     'GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4.pdf': 'GKEB_officer_cheatsheet_A4.pdf',
+    'GKEB_협회_정의.pdf': 'GKEB_association_definition_42p.pdf',
+}
+
+# 내려받을 때 저장되는 파일명 (제목 기반 기본값을 덮어쓸 때만 적는다)
+DOWNLOAD_NAMES = {
+    'GKEB_협회_정의.pdf': 'GKEB_협회_정의.pdf',
 }
 
 
@@ -188,7 +194,8 @@ def main():
             doc.pop('file', None)
             doc['storageBucket'] = 'gkeb-files'
             doc['storagePath'] = 'office/' + STORAGE_NAMES.get(name, name)
-            doc['downloadName'] = title.replace(' · ', '_').replace(' ', '_') + '.' + ext.lower()
+            doc['downloadName'] = DOWNLOAD_NAMES.get(
+                name, title.replace(' · ', '_').replace(' ', '_') + '.' + ext.lower())
         docs.append(doc)
 
     data = {
@@ -200,7 +207,7 @@ def main():
             'sizeText': human(os.path.getsize(zip_path)),
             'count': len(copied),
         },
-        'memberDocs': [d for d in docs if d['audience'] == 'member'],
+        'memberDocs': [d for d in docs if d['audience'] in ('public', 'member')],
         'officerDocs': [d for d in docs if d['audience'] == 'officer'],
     }
     with open(os.path.join(ROOT, 'gkeb-site-v2', 'data', 'assets.json'), 'w', encoding='utf-8') as f:
