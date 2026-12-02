@@ -51,7 +51,11 @@
   "name": "김현주",
   "role": "교육총괄이사",
   "group": "교육",
-  "photo": "profile-김현주.jpg"
+  "photo": "profile-김현주.jpg",
+  "instagram": [
+   "hey.ju_beauty",
+   "gkeb_heyju"
+  ]
  },
  {
   "name": "이옥경",
@@ -87,13 +91,22 @@
   "name": "임성희",
   "role": "속눈썹펌총괄이사",
   "group": "속눈썹",
-  "photo": "profile-임성희.jpg"
+  "photo": "profile-임성희.jpg",
+  "instagram": [
+   "gkeb_onesome",
+   "onesome_beauty"
+  ]
  },
  {
   "name": "강성희",
   "role": "속눈썹총괄이사",
   "group": "속눈썹",
-  "photo": ""
+  "photo": "profile-강성희.jpg",
+  "instagram": [
+   "yebbum_lash",
+   "yebbum_nail_",
+   "gkeb_yebbum"
+  ]
  },
  {
   "name": "안지영",
@@ -208,5 +221,14 @@
   "role": "지회장",
   "group": "지부·지회",
   "photo": "profile-박미서.jpg"
+ },
+ {
+  "name": "김은희",
+  "role": "지회장",
+  "group": "지부·지회",
+  "photo": "profile-김은희.jpg",
+  "instagram": [
+   "eh_hyeyum"
+  ]
  }
 ]
