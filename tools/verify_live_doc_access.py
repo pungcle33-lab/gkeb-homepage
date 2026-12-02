@@ -6,7 +6,7 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
-BASE = "https://pungcle33-lab.github.io/gkeb-homepage/?v=20261202i"
+BASE = "https://pungcle33-lab.github.io/gkeb-homepage/?v=20261202j"
 OUT = "/workspace/gkeb-doc-access-verify"
 
 

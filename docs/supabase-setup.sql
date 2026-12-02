@@ -195,7 +195,7 @@ alter default privileges in schema public grant all on sequences to anon, authen
 -- ====================== Storage ======================
 insert into storage.buckets (id, name, public)
 values ('gkeb-files','gkeb-files', false)
-on conflict (id) do nothing;
+on conflict (id) do update set public = false;
 
 drop policy if exists "gkeb files read"  on storage.objects;
 drop policy if exists "gkeb files write" on storage.objects;

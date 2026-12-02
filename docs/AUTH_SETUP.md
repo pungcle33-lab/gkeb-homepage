@@ -376,6 +376,7 @@ Supabase → Authentication → URL Configuration
 - 권한이 없으면 카드 대신 `"운영진 승인 후 열람·다운로드할 수 있습니다"`(회원 자료는 `"가입 승인 후…"`) 안내만 표시됩니다.
 - `#office`의 문서 그리드는 `data-doc-grid="officer"`, `#member`의 공용 자료는 `data-doc-grid="member"`, 회원 전용 자료는 `data-doc-grid="member-only"`입니다.
 - 로그인·로그아웃·승인 상태가 바뀌면 `js/auth.js`가 `gkeb:authchange` 이벤트를 보내고 `js/app.js`가 다시 그립니다.
+- 액세스 토큰이 만료돼 `profiles` 조회가 401이면 `refresh_token`으로 한 번 갱신해 권한을 복구합니다(재로그인 불필요).
 
 ### 파일 자체 보호 (정적 URL 차단)
 
