@@ -102,7 +102,10 @@
   function signOut() {
     session = null; profile = null; demo = null;
     store.set(SESSION_KEY, null); store.set(DEMO_KEY, null);
+    adm.loaded = false; adm.apps = []; adm.profiles = []; adm.audit = []; adm.form = null; adm.confirm = null;
+    adm.notice = ''; adm.error = '';
     render();
+    paintAdmin();
     updateHeader();
   }
 
@@ -276,6 +279,7 @@
         </dl>
         <div style="display:flex;gap:8px;margin-top:24px;flex-wrap:wrap">
           <a class="btn btn--line btn--sm" href="#member">회원 자료실</a>
+          ${role === 'admin' ? '<a class="btn btn--ink btn--sm" href="#admin">관리자 페이지</a>' : ''}
           <button class="btn btn--line btn--sm" data-signout>로그아웃</button>
         </div>
       </div>
@@ -299,6 +303,14 @@
         </div>
       </form>
     </div>
+    ${role === 'admin' ? `<a class="admin-callout" href="#admin">
+      <span class="admin-callout__txt">
+        <span class="admin-callout__eyebrow">Administration</span>
+        <b>관리자 페이지</b>
+        <span class="admin-callout__desc">가입 신청 승인·반려, 회원 권한 변경, 변경 기록 확인.</span>
+      </span>
+      <span class="admin-callout__go">바로가기 <span class="arw">→</span></span>
+    </a>` : ''}
     <div class="acct-shortcuts">
       <a class="tile" href="#member">
         <span class="tile__num">Archive</span>
@@ -399,9 +411,437 @@
     if (box) { box.textContent = text; box.classList.remove('ok'); }
   }
 
+  /* ── 관리자 페이지 (#admin) ────────────────────────────────────────── */
+  const ADM_STATUS = {
+    pending:   { label: '승인 대기', tone: 'pending' },
+    approved:  { label: '승인 완료', tone: 'ok' },
+    rejected:  { label: '반려',      tone: 'off' },
+    suspended: { label: '접근 중지', tone: 'hold' }
+  };
+  const ADM_TABS = [
+    { id: 'pending',  label: '승인 대기' },
+    { id: 'all',      label: '전체' },
+    { id: 'approved', label: '승인 완료' },
+    { id: 'closed',   label: '반려·정지' }
+  ];
+  const MEMBER_ROLES = [
+    { id: 'member',  label: '정회원' },
+    { id: 'officer', label: '운영진' }
+  ];
+  const ALL_ROLES = [
+    { id: 'pending', label: '승인 대기' },
+    { id: 'member',  label: '정회원' },
+    { id: 'officer', label: '운영진' },
+    { id: 'admin',   label: '최고 관리자' }
+  ];
+  const AUDIT_LABEL = {
+    'membership.approve': '가입 승인',
+    'membership.reject': '가입 반려',
+    'profile.role': '권한 변경'
+  };
+
+  const adm = {
+    loaded: false, loading: false, busy: false,
+    error: '', notice: '',
+    tab: 'pending', q: '',
+    apps: [], profiles: [], audit: [],
+    form: null,      // { id, role, expires }
+    confirm: null    // { kind:'reject'|'role', id, value }
+  };
+
+  const d10 = v => String(v || '').slice(0, 10).replace(/-/g, '.');
+  const dtime = v => {
+    const s = String(v || '');
+    return s ? `${s.slice(5, 10).replace('-', '.')} ${s.slice(11, 16)}` : '';
+  };
+  const defaultExpires = () => `${new Date().getFullYear() + 1}-12-31`;
+  const isAdminUser = () => Boolean(configured && session && profile?.role === 'admin');
+  const profileMap = () => new Map(adm.profiles.map(p => [p.id, p]));
+
+  async function loadAdmin() {
+    if (!isAdminUser() || adm.loading) return;
+    adm.loading = true; adm.error = '';
+    paintAdmin();
+    try {
+      const token = session.access_token;
+      const [apps, profiles, audit] = await Promise.all([
+        api('/rest/v1/memberships?select=*&order=created_at.desc', { token }),
+        api('/rest/v1/profiles?select=*&order=created_at.asc', { token }),
+        api('/rest/v1/audit_log?select=*&order=created_at.desc&limit=12', { token })
+      ]);
+      adm.apps = Array.isArray(apps) ? apps : [];
+      adm.profiles = Array.isArray(profiles) ? profiles : [];
+      adm.audit = Array.isArray(audit) ? audit : [];
+      adm.loaded = true;
+    } catch (err) {
+      adm.error = err.message || '관리자 데이터를 불러오지 못했습니다.';
+    } finally {
+      adm.loading = false;
+      paintAdmin();
+    }
+  }
+
+  function paintAdmin() {
+    const root = $('#adminRoot');
+    if (!root) return;
+    const user = currentUser();
+    const admin = isAdminUser();
+    root.dataset.state = admin ? 'admin' : 'locked';
+    root.innerHTML = admin ? admShell(user) : admLocked(user);
+    bindAdmin(root);
+  }
+
+  function renderAdmin() {
+    paintAdmin();
+    if (isAdminUser() && !adm.loaded && !adm.loading) loadAdmin();
+  }
+
+  function admLocked(user) {
+    const who = user
+      ? `<br>현재 로그인: <b>${esc(user.name || user.email || '회원')}</b> (${esc(ROLE_LABEL[user.role] || user.role)} 권한)`
+      : '';
+    return `<div class="locked">
+      <div class="locked__ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-3.6 3.1-5.6 7-5.6s7 2 7 5.6"/></svg></div>
+      <h2>최고 관리자만 사용할 수 있습니다</h2>
+      <p>회원 승인·직책 변경·자료 관리 기능은 관리자 권한이 있는 계정에서만 열립니다.${who}</p>
+      <div class="locked__actions">
+        <a class="btn" href="#account">${user ? '내 정보' : '로그인'} <span class="arw">→</span></a>
+        <a class="btn btn--line" href="#account">${user ? '계정 확인' : '회원가입 · 가입 신청'}</a>
+      </div>
+    </div>`;
+  }
+
+  function admShell(user) {
+    const apps = adm.apps;
+    const pending = apps.filter(a => a.status === 'pending').length;
+    const approved = apps.filter(a => a.status === 'approved').length;
+    const members = adm.profiles.filter(p => ['member', 'officer', 'admin'].includes(p.role)).length;
+    const staff = adm.profiles.filter(p => ['officer', 'admin'].includes(p.role)).length;
+    return `<div class="adm">
+      <div class="adm-bar">
+        <span class="adm-id"><span class="adm-dot"></span>${esc(user?.name || user?.email || '관리자')} · 최고 관리자</span>
+        <span class="adm-bar__actions">
+          <button type="button" class="btn btn--line btn--sm" data-adm="refresh" ${adm.loading || adm.busy ? 'disabled' : ''}>${adm.loading ? '불러오는 중…' : '새로고침'}</button>
+          <a class="btn btn--line btn--sm" href="#account">내 정보</a>
+        </span>
+      </div>
+      ${adm.error ? `<p class="adm-alert" role="alert">${esc(adm.error)}</p>` : ''}
+      ${adm.notice ? `<p class="adm-alert ok" role="status">${esc(adm.notice)}</p>` : ''}
+      <div class="adm-stats">
+        <div class="adm-stat is-hot"><b>${pending}</b><span>승인 대기</span></div>
+        <div class="adm-stat"><b>${approved}</b><span>승인 완료</span></div>
+        <div class="adm-stat"><b>${members}</b><span>전체 회원</span></div>
+        <div class="adm-stat"><b>${staff}</b><span>운영진·관리자</span></div>
+      </div>
+
+      <section class="adm-sec">
+        <div class="adm-sec__head">
+          <div>
+            <p class="eyebrow on-paper">Join requests</p>
+            <h2>가입 신청 관리</h2>
+            <p class="adm-sec__lead">신청 내용을 확인한 뒤 승인하면 해당 계정의 권한과 회원 유효기간이 함께 저장됩니다.</p>
+          </div>
+          <span class="perm">접수 ${apps.length}건</span>
+        </div>
+        <div class="adm-tabs" role="tablist" aria-label="가입 신청 상태">${admTabsHTML()}</div>
+        <div id="admApps">${admAppsHTML()}</div>
+      </section>
+
+      <section class="adm-sec">
+        <div class="adm-sec__head">
+          <div>
+            <p class="eyebrow on-paper">Members &amp; roles</p>
+            <h2>전체 회원 · 권한 관리</h2>
+            <p class="adm-sec__lead">권한을 바꾸면 다음 로그인부터 적용됩니다. 본인 계정은 잠겨 있습니다.</p>
+          </div>
+          <span class="perm">회원 ${adm.profiles.length}명</span>
+        </div>
+        <label class="adm-search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="11" cy="11" r="6.4"/><path d="M16 16l4.2 4.2"/></svg>
+          <input type="search" data-adm-search placeholder="이름 또는 이메일로 검색" value="${esc(adm.q)}" aria-label="회원 이름 또는 이메일로 검색">
+        </label>
+        <div id="admMembers">${admMembersHTML()}</div>
+      </section>
+
+      <section class="adm-sec">
+        <div class="adm-sec__head">
+          <div>
+            <p class="eyebrow on-paper">Audit log</p>
+            <h2>최근 변경 기록</h2>
+            <p class="adm-sec__lead">승인·반려·권한 변경은 audit_log 에 기록됩니다.</p>
+          </div>
+        </div>
+        ${admAuditHTML()}
+      </section>
+    </div>`;
+  }
+
+  function admTabsHTML() {
+    const count = t => t.id === 'all' ? adm.apps.length
+      : t.id === 'closed' ? adm.apps.filter(a => ['rejected', 'suspended'].includes(a.status)).length
+      : adm.apps.filter(a => a.status === t.id).length;
+    return ADM_TABS.map(t => `<button type="button" class="adm-tab ${adm.tab === t.id ? 'is-on' : ''}" role="tab" aria-selected="${adm.tab === t.id}" data-adm="tab" data-tab="${t.id}">${t.label}<span class="n">${count(t)}</span></button>`).join('');
+  }
+
+  function admAppsHTML() {
+    if (adm.loading) return '<p class="adm-empty">가입 신청을 불러오는 중입니다…</p>';
+    if (adm.error) return `<p class="adm-empty">${esc(adm.error)}</p>`;
+    const rows = adm.apps.filter(a => adm.tab === 'all' ? true
+      : adm.tab === 'closed' ? ['rejected', 'suspended'].includes(a.status)
+      : a.status === adm.tab);
+    if (!rows.length) return `<p class="adm-empty">${adm.tab === 'pending' ? '새로 승인할 신청이 없습니다.' : '해당 상태의 신청이 없습니다.'}</p>`;
+    const pm = profileMap();
+    return `<div class="adm-table">
+      <div class="adm-row adm-head" aria-hidden="true">
+        <span>신청자</span><span>연락처</span><span>소속 샵·기관</span><span>활동 지역</span><span>희망 유형</span><span>신청일</span><span>상태</span><span>처리</span>
+      </div>
+      ${rows.map(a => admAppRow(a, pm)).join('')}
+    </div>`;
+  }
+
+  function admAppRow(a, pm) {
+    const st = ADM_STATUS[a.status] || { label: a.status || '—', tone: 'off' };
+    const p = pm.get(a.user_id);
+    const open = adm.form && adm.form.id === a.id;
+    const sure = adm.confirm && adm.confirm.kind === 'reject' && adm.confirm.id === a.id;
+    const tel = String(a.phone || '').replace(/[^0-9+]/g, '');
+    return `<div class="adm-row${open ? ' is-open' : ''}" data-app-row="${esc(a.id)}">
+      <div class="adm-cell"><span class="k">신청자</span><b>${esc(a.name || '—')}</b>${p?.email ? `<span class="sub break">${esc(p.email)}</span>` : ''}</div>
+      <div class="adm-cell"><span class="k">연락처</span>${tel ? `<a class="tel" href="tel:${esc(tel)}">${esc(a.phone)}</a>` : '<span>—</span>'}</div>
+      <div class="adm-cell"><span class="k">소속 샵·기관</span><span>${esc(a.organization || '—')}</span></div>
+      <div class="adm-cell"><span class="k">활동 지역</span><span>${esc(a.region || '—')}</span></div>
+      <div class="adm-cell"><span class="k">희망 유형</span><span>${esc(a.type || '—')}</span></div>
+      <div class="adm-cell"><span class="k">신청일</span><span class="mono">${esc(d10(a.created_at))}</span></div>
+      <div class="adm-cell"><span class="k">상태</span><span class="adm-badge is-${st.tone}">${esc(st.label)}</span>${a.expires ? `<span class="sub">~${esc(d10(a.expires))}</span>` : ''}</div>
+      <div class="adm-cell act">
+        ${a.status === 'approved' ? '<span class="adm-done">승인됨</span>' : `<button type="button" class="btn btn--ink btn--xs" data-adm="approve" data-id="${esc(a.id)}">${a.status === 'pending' ? '승인' : '재승인'}</button>`}
+        ${a.status === 'rejected' ? '' : sure
+          ? `<button type="button" class="btn btn--xs btn--danger" data-adm="confirm-reject" data-id="${esc(a.id)}">반려 확정</button><button type="button" class="btn btn--line btn--xs" data-adm="cancel">취소</button>`
+          : `<button type="button" class="btn btn--line btn--xs" data-adm="reject" data-id="${esc(a.id)}">반려</button>`}
+      </div>
+      ${open ? admApproveForm(a) : ''}
+    </div>`;
+  }
+
+  function admApproveForm(a) {
+    const f = adm.form || {};
+    const role = f.role || 'member';
+    const expires = f.expires || (a.expires ? String(a.expires).slice(0, 10) : defaultExpires());
+    return `<div class="adm-form">
+      <div class="field">
+        <label for="af-role">부여할 권한</label>
+        <select id="af-role" data-f-role>${MEMBER_ROLES.map(r => `<option value="${r.id}" ${role === r.id ? 'selected' : ''}>${r.label}</option>`).join('')}</select>
+      </div>
+      <div class="field">
+        <label for="af-exp">회원 유효기간</label>
+        <input id="af-exp" data-f-expires type="date" value="${esc(expires)}">
+      </div>
+      <div class="adm-form__act">
+        <button type="button" class="btn btn--sm" data-adm="confirm-approve" data-id="${esc(a.id)}" ${adm.busy ? 'disabled' : ''}>${adm.busy ? '처리 중…' : '승인 확정'}</button>
+        <button type="button" class="btn btn--line btn--sm" data-adm="cancel">취소</button>
+      </div>
+      <p class="adm-form__note">승인하면 <b>${esc(a.name || '신청자')}</b> 계정의 권한이 선택한 값으로 바뀌고 유효기간이 저장됩니다.</p>
+    </div>`;
+  }
+
+  function admMembersHTML() {
+    if (adm.loading) return '<p class="adm-empty">회원 목록을 불러오는 중입니다…</p>';
+    const q = adm.q.trim().toLowerCase();
+    const rows = adm.profiles.filter(p => !q || `${p.name || ''} ${p.email || ''}`.toLowerCase().includes(q));
+    if (!rows.length) return `<p class="adm-empty">${q ? '검색 결과가 없습니다.' : '아직 등록된 회원이 없습니다.'}</p>`;
+    return `<div class="adm-table adm-table--members">
+      <div class="adm-row adm-head" aria-hidden="true"><span>회원</span><span>현재 권한</span><span>가입일</span><span>권한 변경</span></div>
+      ${rows.map(admMemberRow).join('')}
+    </div>`;
+  }
+
+  function admMemberRow(p) {
+    const self = Boolean(session && p.id === session.user.id);
+    const role = p.role || 'pending';
+    const sure = adm.confirm && adm.confirm.kind === 'role' && adm.confirm.id === p.id;
+    const value = sure ? adm.confirm.value : role;
+    return `<div class="adm-row adm-row--member" data-member-row="${esc(p.id)}">
+      <div class="adm-cell"><span class="k">회원</span><b>${esc(p.name || '이름 없음')}${self ? '<span class="adm-self">본인</span>' : ''}</b><span class="sub break">${esc(p.email || '—')}</span></div>
+      <div class="adm-cell"><span class="k">현재 권한</span><span class="adm-badge is-${esc(role)}">${esc(ROLE_LABEL[role] || role)}</span></div>
+      <div class="adm-cell"><span class="k">가입일</span><span class="mono">${esc(d10(p.created_at))}</span></div>
+      <div class="adm-cell act">
+        <select class="adm-select" data-adm-role-for="${esc(p.id)}" aria-label="${esc(p.name || p.email || '회원')} 권한" ${self ? 'disabled' : ''}>
+          ${ALL_ROLES.map(r => `<option value="${r.id}" ${value === r.id ? 'selected' : ''}>${r.label}</option>`).join('')}
+        </select>
+        ${self
+          ? '<span class="adm-self-note">본인 계정은 변경할 수 없습니다</span>'
+          : sure
+            ? `<button type="button" class="btn btn--xs btn--danger" data-adm="confirm-role" data-id="${esc(p.id)}">${esc(ROLE_LABEL[adm.confirm.value] || '')}로 변경</button><button type="button" class="btn btn--line btn--xs" data-adm="cancel">취소</button>`
+            : `<button type="button" class="btn btn--line btn--xs" data-adm="save-role" data-id="${esc(p.id)}">저장</button>`}
+      </div>
+    </div>`;
+  }
+
+  function admAuditHTML() {
+    if (adm.loading) return '<p class="adm-empty">기록을 불러오는 중입니다…</p>';
+    if (!adm.audit.length) return '<p class="adm-empty">아직 변경 기록이 없습니다.</p>';
+    const pm = profileMap();
+    return `<ul class="adm-audit">${adm.audit.map(x => `<li>
+      <span class="adm-audit__time mono">${esc(dtime(x.created_at))}</span>
+      <span class="adm-audit__act">${esc(AUDIT_LABEL[x.action] || x.action || '변경')}</span>
+      <span class="adm-audit__target">${esc(x.target || '')}</span>
+      <span class="adm-audit__who">${esc(pm.get(x.actor)?.name || '관리자')}</span>
+    </li>`).join('')}</ul>`;
+  }
+
+  /* 이벤트는 #adminRoot 에 한 번만 위임 등록한다 */
+  function bindAdmin(root) {
+    if (root.dataset.bound) return;
+    root.dataset.bound = '1';
+    root.addEventListener('click', admClick);
+    root.addEventListener('input', e => {
+      if (e.target.matches('[data-adm-search]')) {
+        adm.q = e.target.value;
+        const box = $('#admMembers');
+        if (box) box.innerHTML = admMembersHTML();
+      }
+    });
+  }
+
+  function refreshAdminParts() {
+    const apps = $('#admApps');
+    if (apps) apps.innerHTML = admAppsHTML();
+    const members = $('#admMembers');
+    if (members) members.innerHTML = admMembersHTML();
+    const tabs = $('.adm-tabs');
+    if (tabs) tabs.innerHTML = admTabsHTML();
+  }
+
+  function admClick(e) {
+    const btn = e.target.closest('[data-adm]');
+    if (!btn || btn.disabled) return;
+    const id = btn.dataset.id;
+    const act = btn.dataset.adm;
+
+    if (act === 'refresh') { adm.loaded = false; adm.notice = ''; return loadAdmin(); }
+    if (act === 'tab') {
+      adm.tab = btn.dataset.tab;
+      adm.form = null; adm.confirm = null;
+      return refreshAdminParts();
+    }
+    if (act === 'cancel') { adm.form = null; adm.confirm = null; return refreshAdminParts(); }
+    if (act === 'approve') {
+      const app = adm.apps.find(a => a.id === id);
+      if (!app) return;
+      adm.form = { id, role: 'member', expires: app.expires ? String(app.expires).slice(0, 10) : defaultExpires() };
+      adm.confirm = null;
+      return refreshAdminParts();
+    }
+    if (act === 'confirm-approve') {
+      const app = adm.apps.find(a => a.id === id);
+      if (!app) return;
+      const row = btn.closest('[data-app-row]');
+      const role = row?.querySelector('[data-f-role]')?.value || 'member';
+      const expires = row?.querySelector('[data-f-expires]')?.value || defaultExpires();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(expires)) return showAdminError('유효기간을 날짜로 입력해 주세요.');
+      return runAdmin(() => approveApp(app, role, expires), `${app.name || '신청자'} 님을 ${ROLE_LABEL[role] || role}(으)로 승인했습니다.`);
+    }
+    if (act === 'reject') {
+      adm.confirm = { kind: 'reject', id };
+      adm.form = null;
+      return refreshAdminParts();
+    }
+    if (act === 'confirm-reject') {
+      const app = adm.apps.find(a => a.id === id);
+      if (!app) return;
+      return runAdmin(() => rejectApp(app), `${app.name || '신청자'} 님의 신청을 반려했습니다.`);
+    }
+    if (act === 'save-role') {
+      const target = adm.profiles.find(p => p.id === id);
+      if (!target) return;
+      const value = $(`[data-adm-role-for="${id}"]`)?.value;
+      if (!value) return;
+      if (value === target.role) { adm.notice = `${target.name || '회원'} 님의 권한은 이미 ${ROLE_LABEL[value] || value}입니다.`; adm.error = ''; return paintAdmin(); }
+      if (target.id === session?.user.id) return showAdminError('본인 계정의 권한은 변경할 수 없습니다.');
+      if (target.role === 'admin' && value !== 'admin' && adm.profiles.filter(p => p.role === 'admin').length <= 1) {
+        return showAdminError('최고 관리자는 최소 한 명 이상 남아 있어야 합니다.');
+      }
+      if (target.role === 'admin' || value === 'admin') {
+        adm.confirm = { kind: 'role', id, value };
+        return refreshAdminParts();
+      }
+      return runAdmin(() => setRole(target, value), `${target.name || '회원'} 님의 권한을 ${ROLE_LABEL[value] || value}(으)로 변경했습니다.`);
+    }
+    if (act === 'confirm-role') {
+      const target = adm.profiles.find(p => p.id === id);
+      if (!target || !adm.confirm) return;
+      const value = adm.confirm.value;
+      return runAdmin(() => setRole(target, value), `${target.name || '회원'} 님의 권한을 ${ROLE_LABEL[value] || value}(으)로 변경했습니다.`);
+    }
+  }
+
+  function showAdminError(text) {
+    adm.error = text; adm.notice = '';
+    paintAdmin();
+  }
+
+  async function runAdmin(work, okText) {
+    if (adm.busy) return;
+    adm.busy = true; adm.error = ''; adm.notice = '';
+    paintAdmin();
+    try {
+      await work();
+      adm.notice = okText;
+      adm.form = null; adm.confirm = null;
+      adm.loaded = false;
+      adm.busy = false;
+      adm.loading = false;
+      await loadAdmin();
+    } catch (err) {
+      adm.error = err.message || '처리하지 못했습니다.';
+    } finally {
+      adm.busy = false;
+      paintAdmin();
+    }
+  }
+
+  async function writeAudit(action, target) {
+    await api('/rest/v1/audit_log', {
+      method: 'POST', token: session.access_token, prefer: 'return=minimal',
+      body: { actor: session.user.id, action, target }
+    });
+  }
+
+  async function approveApp(app, role, expires) {
+    const token = session.access_token;
+    await api(`/rest/v1/memberships?id=eq.${app.id}`, {
+      method: 'PATCH', token, prefer: 'return=minimal',
+      body: { status: 'approved', expires }
+    });
+    await api(`/rest/v1/profiles?id=eq.${app.user_id}`, {
+      method: 'PATCH', token, prefer: 'return=minimal',
+      body: { role }
+    });
+    await writeAudit('membership.approve', `${app.name || '신청'} · ${ROLE_LABEL[role] || role} · ${expires}`);
+  }
+
+  async function rejectApp(app) {
+    const token = session.access_token;
+    await api(`/rest/v1/memberships?id=eq.${app.id}`, {
+      method: 'PATCH', token, prefer: 'return=minimal',
+      body: { status: 'rejected' }
+    });
+    await writeAudit('membership.reject', `${app.name || '신청'} · ${app.organization || '소속 미기재'}`);
+  }
+
+  async function setRole(target, role) {
+    const token = session.access_token;
+    await api(`/rest/v1/profiles?id=eq.${target.id}`, {
+      method: 'PATCH', token, prefer: 'return=minimal',
+      body: { role }
+    });
+    await writeAudit('profile.role', `${target.name || target.email || '회원'} · ${ROLE_LABEL[target.role] || target.role} → ${ROLE_LABEL[role] || role}`);
+  }
+
   /* ── 공개 API ──────────────────────────────────────────────────────── */
   window.GKEB_AUTH = {
     render,
+    renderAdmin,
     currentUser,
     signOut,
     isConfigured: configured
@@ -411,7 +851,12 @@
     if (configured) await applyRedirect();
     if (configured && session) await loadProfile();
     render();
+    if (String(location.hash || '').replace('#', '').startsWith('admin')) renderAdmin();
   }
+
+  window.addEventListener('hashchange', () => {
+    if (String(location.hash || '').replace('#', '').startsWith('admin')) renderAdmin();
+  });
 
   document.addEventListener('DOMContentLoaded', boot);
   if (document.readyState !== 'loading') boot();

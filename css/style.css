@@ -1183,3 +1183,172 @@ select:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgba(32,36,3
   .modal-course .mc-media img{max-height:32vh}
 }
 .course__thumb{aspect-ratio:3/2}
+
+/* ==========================================================================
+   관리자 페이지 (#admin) — 가입 승인 · 권한 관리 · 변경 기록
+   ========================================================================== */
+
+/* 내 정보 화면의 관리자 바로가기 */
+.admin-callout{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  margin-top:20px;padding:20px 24px;background:var(--ink);color:var(--paper);
+  transition:background .25s var(--ease)
+}
+.admin-callout:hover{background:#1B1B1F}
+.admin-callout__txt{display:grid;gap:5px;min-width:0}
+.admin-callout__eyebrow{font-family:var(--latin);font-size:9.5px;letter-spacing:.26em;text-transform:uppercase;color:var(--orange)}
+.admin-callout b{font-size:17px;letter-spacing:-.02em;color:#fff}
+.admin-callout__desc{font-size:12.5px;color:rgba(244,243,240,.62);line-height:1.6}
+.admin-callout__go{display:inline-flex;align-items:center;gap:9px;font-family:var(--latin);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--orange);white-space:nowrap}
+.admin-callout:hover .admin-callout__go .arw{transform:translateX(4px)}
+
+/* 잠금 안내 (관리자 아님) */
+.locked__actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.locked__actions .btn{min-width:132px}
+
+/* 관리자 셸 */
+.adm{display:grid;gap:clamp(24px,3vw,38px)}
+.adm-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  background:var(--ink);color:var(--paper);padding:11px 18px
+}
+.adm-id{display:inline-flex;align-items:center;gap:11px;font-size:12.5px;letter-spacing:.01em}
+.adm-dot{width:6px;height:6px;background:var(--orange);box-shadow:0 0 0 4px rgba(255,90,31,.18)}
+.adm-bar__actions{display:inline-flex;gap:8px;flex-wrap:wrap}
+.adm-bar .btn--line{border-color:rgba(244,243,240,.32);color:var(--paper)}
+.adm-bar .btn--line:hover{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+.adm-bar .btn:disabled{opacity:.5;cursor:default;transform:none}
+
+.adm-alert{margin:0;padding:12px 16px;font-size:13px;line-height:1.6;border-left:2px solid var(--orange);background:rgba(255,90,31,.06);color:var(--orange-deep)}
+.adm-alert.ok{border-color:#1C7A4F;background:rgba(28,122,79,.06);color:#1C7A4F}
+
+/* 지표 */
+.adm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);background:var(--paper-warm)}
+.adm-stat{padding:20px 22px;display:grid;gap:7px;border-left:1px solid var(--line)}
+.adm-stat:first-child{border-left:0}
+.adm-stat b{font-family:var(--latin);font-size:clamp(28px,3vw,38px);line-height:1;font-weight:500;color:var(--ink);letter-spacing:-.02em}
+.adm-stat span{font-family:var(--latin);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.adm-stat.is-hot b{color:var(--orange)}
+
+/* 섹션 */
+.adm-sec{border-top:1px solid var(--line);padding-top:clamp(22px,2.6vw,32px)}
+.adm-sec__head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:18px}
+.adm-sec h2{font-family:var(--serif);font-weight:400;font-size:clamp(22px,2.4vw,30px);letter-spacing:-.035em;margin-top:10px}
+.adm-sec__lead{font-size:13px;color:var(--muted);line-height:1.72;margin-top:9px;max-width:58ch}
+
+/* 상태 탭 */
+.adm-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.adm-tab{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 14px;border:1px solid var(--line);
+  background:var(--paper-warm);color:var(--muted);font-size:12.5px;transition:.2s var(--ease)
+}
+.adm-tab:hover{border-color:var(--ink);color:var(--ink)}
+.adm-tab.is-on{background:var(--ink);border-color:var(--ink);color:#fff}
+.adm-tab .n{font-family:var(--latin);font-size:11px;opacity:.55}
+
+/* 표 */
+.adm-table{border:1px solid var(--line);background:#fff}
+.adm-table .adm-row{grid-template-columns:minmax(112px,1.1fr) minmax(102px,.85fr) minmax(108px,1fr) minmax(74px,.68fr) 70px 84px 88px minmax(118px,auto)}
+.adm-table--members .adm-row{grid-template-columns:minmax(170px,1.5fr) 118px 92px minmax(228px,auto)}
+.adm-row{display:grid;gap:6px 14px;align-items:start;padding:15px 18px;border-top:1px solid var(--line)}
+.adm-row:first-child{border-top:0}
+.adm-row:not(.adm-head):hover{background:var(--paper)}
+.adm-row.is-open{background:var(--paper)}
+.adm-head{padding:11px 18px;background:var(--paper)}
+.adm-head span{font-family:var(--latin);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+
+.adm-cell{min-width:0;font-size:13px;line-height:1.55;display:grid;gap:3px;align-content:start;word-break:keep-all}
+.adm-cell b{font-size:13.5px;font-weight:600;letter-spacing:-.015em}
+.adm-cell .k{display:none}
+.adm-cell .sub{font-size:11.5px;color:var(--muted);line-height:1.45}
+.adm-cell .break{word-break:break-all}
+.adm-cell .tel{color:var(--ink);text-decoration:underline;text-underline-offset:2px;text-decoration-color:var(--line)}
+.adm-cell .tel:hover{color:var(--orange);text-decoration-color:var(--orange)}
+.adm-cell.act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end}
+
+/* 배지 */
+.adm-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;letter-spacing:.02em;padding:4px 9px;border:1px solid var(--line);background:rgba(11,11,13,.04);color:var(--ink);white-space:nowrap;width:max-content}
+.adm-badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.8}
+.adm-badge.is-pending{color:var(--orange-deep);background:rgba(255,90,31,.08);border-color:rgba(255,90,31,.24)}
+.adm-badge.is-ok{color:#1C7A4F;background:rgba(28,122,79,.07);border-color:rgba(28,122,79,.2)}
+.adm-badge.is-off{color:var(--muted)}
+.adm-badge.is-hold{color:#8A5A12;background:rgba(201,162,90,.14);border-color:rgba(201,162,90,.34)}
+.adm-badge.is-admin{color:#fff;background:var(--ink);border-color:var(--ink)}
+.adm-badge.is-officer{color:var(--orange-deep);background:rgba(255,90,31,.08);border-color:rgba(255,90,31,.24)}
+.adm-badge.is-member{color:var(--ink)}
+
+/* 작은 버튼 · 확인 단계 */
+.btn--xs{padding:7px 11px;font-size:11.5px;letter-spacing:.01em;gap:6px}
+.btn--danger{background:#fff;border-color:#B4372A;color:#B4372A}
+.btn--danger:hover{background:#B4372A;border-color:#B4372A;color:#fff}
+.btn:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.adm-done{font-size:11.5px;color:#1C7A4F;white-space:nowrap}
+.adm-self{display:inline-block;margin-left:6px;font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);border:1px solid rgba(255,90,31,.36);padding:1px 5px;vertical-align:1px;font-weight:500}
+.adm-self-note{font-size:11px;color:var(--muted);line-height:1.4}
+
+/* 승인 입력 */
+.adm-form{
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,170px) minmax(0,170px) auto;
+  gap:12px;align-items:end;margin-top:10px;padding-top:14px;border-top:1px dashed var(--line)
+}
+.adm-form .field label{display:block;font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
+.adm-form select,.adm-form input[type=date]{
+  width:100%;padding:10px 12px;border:1px solid var(--line);background:#fff;font-size:13px;border-radius:0
+}
+.adm-form select{background-position:right 10px center;padding-right:28px}
+.adm-form select:focus,.adm-form input:focus{outline:0;border-color:var(--ink)}
+.adm-form__act{display:flex;gap:6px;flex-wrap:wrap}
+.adm-form__note{grid-column:1/-1;margin:0;font-size:11.5px;color:var(--muted);line-height:1.6}
+.adm-form__note b{color:var(--ink);font-weight:600}
+
+/* 회원 검색 */
+.adm-search{display:flex;align-items:center;gap:9px;max-width:360px;padding:0 14px;margin-bottom:14px;border:1px solid var(--line);background:#fff;color:var(--muted);transition:border-color .2s}
+.adm-search:focus-within{border-color:var(--ink);color:var(--ink)}
+.adm-search input{flex:1;min-width:0;padding:12px 0;border:0;background:none;font-size:13px;color:var(--ink)}
+.adm-search input:focus{outline:0}
+.adm-select{
+  width:auto;min-width:108px;padding:8px 26px 8px 10px;font-size:12px;border:1px solid var(--line);
+  background-color:#fff;background-position:right 8px center;border-radius:0
+}
+.adm-select:focus{outline:0;border-color:var(--ink)}
+.adm-select:disabled{opacity:.5}
+
+/* 변경 기록 */
+.adm-audit{list-style:none;margin:0;padding:0;border:1px solid var(--line);background:#fff}
+.adm-audit li{display:grid;grid-template-columns:100px 88px minmax(0,1fr) auto;gap:14px;align-items:center;padding:11px 16px;border-top:1px solid var(--line);font-size:12.5px}
+.adm-audit li:first-child{border-top:0}
+.adm-audit__time{font-size:11.5px;color:var(--muted)}
+.adm-audit__act{font-size:11.5px;color:var(--orange-deep)}
+.adm-audit__target{color:var(--ink);word-break:keep-all}
+.adm-audit__who{font-size:11.5px;color:var(--muted);text-align:right}
+
+.adm-empty{margin:0;padding:26px 18px;border:1px dashed var(--line);background:var(--paper-warm);color:var(--muted);font-size:13px;text-align:center;line-height:1.7}
+
+@media (max-width:980px){
+  .adm-table .adm-row,.adm-table--members .adm-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adm-head{display:none}
+  .adm-cell{padding:6px 0;border-top:1px dashed var(--line)}
+  .adm-row > .adm-cell:first-child,.adm-row > .adm-cell:nth-child(2){border-top:0;padding-top:0}
+  .adm-cell .k{display:block;font-family:var(--latin);font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+  .adm-cell.act{grid-column:1/-1;justify-content:flex-start;padding-top:10px;margin-top:4px;border-top:1px solid var(--line)}
+  .adm-form{grid-column:1/-1}
+}
+@media (max-width:760px){
+  .adm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .adm-stat{border-top:1px solid var(--line)}
+  .adm-stat:nth-child(-n+2){border-top:0}
+  .adm-stat:nth-child(odd){border-left:0}
+  .adm-row{padding:16px 14px}
+  .adm-table{border:0;background:transparent;display:grid;gap:10px}
+  .adm-row{border:1px solid var(--line);background:#fff;display:block}
+  .adm-row:first-child{border-top:1px solid var(--line)}
+  .adm-cell{border-top:1px dashed var(--line)}
+  .adm-row > .adm-cell:first-child{border-top:0;padding-top:0}
+  .adm-cell.act{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+  .adm-form{grid-template-columns:1fr;gap:10px}
+  .adm-form__act{grid-column:auto}
+  .adm-audit li{grid-template-columns:1fr;gap:2px;padding:12px 14px}
+  .adm-audit__who{text-align:left}
+  .adm-search{max-width:none}
+  .admin-callout{padding:18px 20px}
+}

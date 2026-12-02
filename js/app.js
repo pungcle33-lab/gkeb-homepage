@@ -47,6 +47,7 @@
     setHeader();
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (id === 'account') window.GKEB_AUTH?.render();
+    if (id === 'admin') window.GKEB_AUTH?.renderAdmin?.();
     if (state.pendingCourseCat !== null && id === 'education') {
       state.courseCat = state.pendingCourseCat;
       state.pendingCourseCat = null;
