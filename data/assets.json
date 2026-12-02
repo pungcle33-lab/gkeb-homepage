@@ -187,7 +187,7 @@
    "size": 8526739,
    "sizeText": "8.1 MB",
    "ext": "PDF",
-   "audience": "member",
+   "audience": "public",
    "preview": true,
    "source": "GKEB 협회안내서-fa657a04bab84af19936cb2c23eec53f.pdf"
   },
@@ -200,7 +200,7 @@
    "size": 41642514,
    "sizeText": "39.7 MB",
    "ext": "PDF",
-   "audience": "member",
+   "audience": "public",
    "preview": true,
    "source": "GKEB 글로벌 대한 뷰티 기술 교육 협회 정의-7470a95100f1465e9ce5a282acd927fc.pdf"
   },
@@ -213,7 +213,7 @@
    "size": 598435,
    "sizeText": "584 KB",
    "ext": "JPG",
-   "audience": "member",
+   "audience": "public",
    "preview": false,
    "source": "63BBAD67-EF50-44A3-9B88-723CB02B16B8-c9ab2047681141bcbd014138603f7dc8.jpg"
   }
@@ -223,27 +223,31 @@
    "id": "GKEB_입회상담교육_QnA추가",
    "title": "입회 상담 교육 Q&A",
    "note": "입회 상담 교육 Q&A 추가 · 16쪽",
-   "file": "downloads/office/GKEB_입회상담교육_QnA추가.pdf",
    "thumb": "downloads/thumbs/GKEB_입회상담교육_QnA추가.png",
    "size": 240359,
    "sizeText": "235 KB",
    "ext": "PDF",
    "audience": "officer",
    "preview": true,
-   "source": "GKEB_입회상담교육_QnA추가-227b3f443bb845d2bbac99f13debf78c.pdf"
+   "source": "GKEB_입회상담교육_QnA추가-227b3f443bb845d2bbac99f13debf78c.pdf",
+   "storageBucket": "gkeb-files",
+   "storagePath": "office/GKEB_admission_QnA_16p.pdf",
+   "downloadName": "입회_상담_교육_Q&A.pdf"
   },
   {
    "id": "GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4",
    "title": "상담 매뉴얼 · 운영진용 치트시트",
    "note": "운영진용 Q&A 치트시트 A4 · 2장",
-   "file": "downloads/office/GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4.pdf",
    "thumb": "downloads/thumbs/GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4.png",
    "size": 168474,
    "sizeText": "165 KB",
    "ext": "PDF",
    "audience": "officer",
    "preview": true,
-   "source": "GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4-d2d5b57c51904aa0b225468283fc7197.pdf"
+   "source": "GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4-d2d5b57c51904aa0b225468283fc7197.pdf",
+   "storageBucket": "gkeb-files",
+   "storagePath": "office/GKEB_officer_cheatsheet_A4.pdf",
+   "downloadName": "상담_매뉴얼_운영진용_치트시트.pdf"
   }
  ]
 }

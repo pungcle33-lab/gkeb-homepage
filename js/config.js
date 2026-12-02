@@ -40,7 +40,9 @@ window.GKEB_CONFIG = {
     google: { enabled: false },
     /** 가입 직후 기본 역할. 관리자가 승인하면 'member' 로 바뀝니다. */
     defaultRole: 'pending',
-    /** 회원 유형 선택지 */
-    memberTypes: ['정회원', '지부', '지회', '지사']
+    /** 회원 유형 선택지 (이사·총괄이사·전무는 임원 등급) */
+    memberTypes: ['정회원', '지부', '지회', '지사', '이사', '총괄이사', '전무'],
+    /** 승인 시 기본 권한을 운영진(officer)으로 주는 임원 등급 */
+    officerTypes: ['이사', '총괄이사', '전무']
   }
 };

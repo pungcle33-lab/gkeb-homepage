@@ -25,7 +25,7 @@ create table if not exists public.memberships (
   phone         text not null,
   organization  text,
   region        text,
-  type          text check (type in ('정회원','지부','지회','지사')),
+  type          text check (type in ('정회원','지부','지회','지사','이사','총괄이사','전무')),
   status        text not null default 'pending'
                 check (status in ('pending','approved','suspended','rejected')),
   expires       date,
@@ -203,7 +203,10 @@ drop policy if exists "gkeb files write" on storage.objects;
 create policy "gkeb files read" on storage.objects
   for select using (
     bucket_id = 'gkeb-files'
-    and public.has_role(array['member','officer','admin'])
+    and (
+      (name like 'office/%' and public.has_role(array['officer','admin']))
+      or (name not like 'office/%' and public.has_role(array['member','officer','admin']))
+    )
   );
 create policy "gkeb files write" on storage.objects
   for all using (

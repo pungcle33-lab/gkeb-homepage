@@ -67,7 +67,7 @@ create table public.memberships (
   phone         text not null,
   organization  text,
   region        text,
-  type          text check (type in ('정회원','지부','지회','지사')),
+  type          text check (type in ('정회원','지부','지회','지사','이사','총괄이사','전무')),
   status        text not null default 'pending'
                 check (status in ('pending','approved','suspended','rejected')),
   expires       date,
@@ -109,6 +109,33 @@ create table public.audit_log (
   created_at timestamptz not null default now()
 );
 ```
+
+### 희망 회원 유형에 임원 등급 추가 (2026-12-02)
+
+`이사`·`총괄이사`·`전무`를 신청 폼 선택지에 추가하면서 `memberships.type` CHECK 제약도 함께 넓혔다.
+이미 만들어진 프로젝트에는 아래 마이그레이션을 SQL Editor에서 실행한다.
+
+```sql
+-- 기존 type CHECK 제약을 찾아 지우고, 임원 등급을 포함해 다시 만든다.
+do $$
+declare c record;
+begin
+  for c in
+    select conname from pg_constraint
+    where conrelid = 'public.memberships'::regclass
+      and contype = 'c'
+      and pg_get_constraintdef(oid) like '%(type)%'
+  loop
+    execute format('alter table public.memberships drop constraint %I', c.conname);
+  end loop;
+
+  alter table public.memberships
+    add constraint memberships_type_check
+    check (type in ('정회원','지부','지회','지사','이사','총괄이사','전무'));
+end $$;
+```
+
+- 승인 화면에서 희망 유형이 `이사`·`총괄이사`·`전무`이면 부여 권한 기본값이 `운영진(officer)`으로 선택된다.
 
 ### 회원가입 시 프로필 자동 생성
 
@@ -242,6 +269,9 @@ Supabase → Authentication → URL Configuration
 - [ ] 가입 신청 폼 제출 → `memberships` 행 생성(`status=pending`)
 - [ ] 관리자 계정으로 `role`을 `member`로 변경 → `#member` 자료실이 열림
 - [ ] `#office`는 `officer`만 열리고, 비회원 API 호출은 RLS에서 차단됨
+- [ ] 비회원·`pending` 계정에서 `#office`를 열면 목록·다운로드 버튼 없이 "운영진 승인 후 열람·다운로드할 수 있습니다" 안내만 보임
+- [ ] `officer`·`admin` 계정에서 `#office` 자료가 보이고, 서명 URL(Supabase Storage)로 내려받아짐
+- [ ] `downloads/office/` 정적 경로가 404인지 확인 (저장소에서 제거됨)
 - [ ] 카카오/구글 버튼 → 동의 화면 → `/#account`로 복귀 후 로그인 상태
 - [ ] 로그아웃 시 로컬 세션 삭제
 
@@ -256,7 +286,7 @@ Supabase → Authentication → URL Configuration
 | `config.js` | Project URL·anon public key 반영 완료 (service_role 키는 넣지 않음) |
 | Auth URL Configuration | Site URL `https://pungcle33-lab.github.io/gkeb-homepage`, Redirect `…/#account`, `…/**`, `http://localhost:3000/**` |
 | DB | `profiles`·`memberships`·`posts`·`files`·`audit_log`·`events`(협회 일정) + 트리거 `handle_new_user`·`protect_profile_role`·`touch_events_updated_at`, 함수 `current_role`·`has_role`, RLS 정책 적용 |
-| Storage | 비공개 버킷 `gkeb-files` 생성 (읽기: member 이상, 쓰기: admin) |
+| Storage | 비공개 버킷 `gkeb-files` — 읽기: `office/`는 officer 이상, 그 외 member 이상 / 쓰기: admin. 운영진 문서 2종은 `office/`에 보관하고 저장소 `downloads/office/`에서는 제거 |
 | 카카오 로그인 | **연결 완료** (2026-12-02) — 아래 표 참고 |
 | 구글 로그인 | **미연결** — 아래 10장 참고 |
 
@@ -327,3 +357,47 @@ Supabase → Authentication → URL Configuration
 - RLS: `events public read` — `is_public = true` 이거나 관리자일 때 `select`. `events admin write` — `admin` 만 `insert/update/delete`. 익명(anon) 쓰기는 RLS에서 401로 거부됩니다.
 - 홈페이지는 anon 키로 `GET /rest/v1/events?select=*&order=event_date.asc` 를 읽고, 실패하면 `data/events.json` 으로 대체합니다.
 - 기본 일정 7건(2026-12-06 유륜타투 원데이 세미나 ~ 2027-05-20 엑스코 박람회)을 시드로 넣었습니다. 이후 일정은 관리자 페이지 → **협회 일정 관리**에서 추가·삭제합니다.
+
+## 13. 자료실 접근 제어 (2026-12-02 보강)
+
+로그인만 한 `pending` 계정에서도 운영진 자료 카드와 다운로드 링크가 보이던 문제를 고쳤습니다.
+
+### 화면(클라이언트) 가드
+
+`js/app.js`의 `renderDocGrids()`가 자료마다 `audience`를 보고 그립니다.
+
+| audience | 볼 수 있는 역할 |
+|---|---|
+| `public` | 전체 (비회원 포함) |
+| `member` | `member`·`officer`·`admin` |
+| `officer` | `officer`·`admin` |
+
+- `pending`과 `guest`는 같은 등급(0)이라 **승인 전에는 회원·운영진 자료가 목록에도 나오지 않습니다.**
+- 권한이 없으면 카드 대신 `"운영진 승인 후 열람·다운로드할 수 있습니다"`(회원 자료는 `"가입 승인 후…"`) 안내만 표시됩니다.
+- `#office`의 문서 그리드는 `data-doc-grid="officer"`, `#member`의 공용 자료는 `data-doc-grid="member"`, 회원 전용 자료는 `data-doc-grid="member-only"`입니다.
+- 로그인·로그아웃·승인 상태가 바뀌면 `js/auth.js`가 `gkeb:authchange` 이벤트를 보내고 `js/app.js`가 다시 그립니다.
+
+### 파일 자체 보호 (정적 URL 차단)
+
+GitHub Pages는 정적 호스팅이라 `downloads/office/*.pdf`가 그대로 공개됩니다. 그래서
+
+1. 운영진 문서 2종을 Supabase Storage 비공개 버킷 `gkeb-files/office/`로 옮기고,
+2. 저장소의 `downloads/office/` 폴더를 삭제했으며,
+3. 비회원·`pending`이 버킷을 읽지 못하도록 `storage.objects` RLS를 적용했습니다.
+
+```sql
+-- docs/supabase-setup.sql 발췌
+create policy "gkeb files read" on storage.objects
+  for select using (
+    bucket_id = 'gkeb-files'
+    and (
+      (name like 'office/%' and public.has_role(array['officer','admin']))
+      or (name not like 'office/%' and public.has_role(array['member','officer','admin']))
+    )
+  );
+```
+
+- `js/auth.js`의 `docUrl()`이 로그인 토큰으로 `POST /storage/v1/object/sign/gkeb-files/office/<파일>`을 호출해 **5분짜리 서명 URL**을 받아 내려받습니다. 토큰이 없거나 권한이 낮으면 400/403으로 거부됩니다.
+- `data/assets.json`의 운영진 문서에는 `storageBucket`·`storagePath`가 있고, `file` 키는 없습니다.
+
+> 남은 노출: 문서 카드의 **썸네일(첫 페이지 미리보기 PNG)** 은 `downloads/thumbs/`에 남아 있어 URL을 아는 사람은 이미지 한 장을 볼 수 있습니다. 본문 PDF는 열리지 않습니다. 썸네일까지 감추려면 같은 방식으로 버킷으로 옮겨 서명 URL로 불러오면 됩니다.

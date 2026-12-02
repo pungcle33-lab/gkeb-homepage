@@ -3,7 +3,7 @@
 
 - 로고 원본(12종, 중복 1건 제외 11개 이미지 + AI·PDF)을 downloads/logos/ 로 복사
 - 협회 안내 문서 3종을 downloads/docs/ 로 복사
-- 운영진용 문서 2종을 downloads/office/ 로 복사
+- 운영진용 문서 2종은 Supabase Storage(gkeb-files/office/)에 업로드하고 저장소에는 두지 않는다
 - 카드 미리보기용 썸네일(downloads/thumbs/) 생성, PDF는 첫 페이지를 이미지로 렌더
 - 로고 전체 패키지 ZIP 생성
 - 화면에서 쓰는 data/assets.json 생성
@@ -56,6 +56,13 @@ DOCS = [
 ]
 
 ZIP_NAME = 'GKEB_로고_전체패키지.zip'
+
+# 운영진 문서는 저장소에 두지 않고 Supabase Storage 비공개 버킷(gkeb-files/office/)에 올린다.
+# Storage 키는 ASCII만 허용되므로 업로드용 이름을 따로 둔다.
+STORAGE_NAMES = {
+    'GKEB_입회상담교육_QnA추가.pdf': 'GKEB_admission_QnA_16p.pdf',
+    'GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4.pdf': 'GKEB_officer_cheatsheet_A4.pdf',
+}
 
 
 def nfc(s):
@@ -163,7 +170,7 @@ def main():
         ext = os.path.splitext(name)[1].lstrip('.').upper()
         thumb_name = os.path.splitext(name)[0] + '.png'
         make_thumb(dst, os.path.join(THUMBS, thumb_name))
-        docs.append({
+        doc = {
             'id': os.path.splitext(name)[0],
             'title': title,
             'note': note,
@@ -175,7 +182,14 @@ def main():
             'audience': audience,
             'preview': ext == 'PDF',
             'source': orig,
-        })
+        }
+        if audience == 'officer':
+            # 정적 URL 대신 서명 URL로만 내려받는다 (docs/AUTH_SETUP.md 13장).
+            doc.pop('file', None)
+            doc['storageBucket'] = 'gkeb-files'
+            doc['storagePath'] = 'office/' + STORAGE_NAMES.get(name, name)
+            doc['downloadName'] = title.replace(' · ', '_').replace(' ', '_') + '.' + ext.lower()
+        docs.append(doc)
 
     data = {
         'logos': logos,

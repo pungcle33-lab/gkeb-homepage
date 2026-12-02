@@ -64,6 +64,9 @@
   window.addEventListener('hashchange', route);
   window.addEventListener('scroll', setHeader, { passive: true });
   window.addEventListener('resize', setHeader);
+  /* 로그인·로그아웃·승인 권한 변경 시 자료실 접근 권한을 다시 그린다 */
+  window.addEventListener('gkeb:authchange', () => renderDocGrids());
+  window.addEventListener('gkeb:data', () => renderDocGrids());
 
   /* ── 모바일 메뉴 ────────────────────────────────────────────────────── */
   const mnav = $('#mnav'), burger = $('#burger');
@@ -372,9 +375,45 @@
   /* ── 자료실(로고·문서) ──────────────────────────────────────────────── */
   const assetExt = a => a.ext;
 
+  /* 자료 열람 권한: public < member < officer < admin */
+  const ROLE_RANK = { guest: 0, pending: 0, member: 1, officer: 2, admin: 3 };
+  const currentRole = () => window.GKEB_AUTH?.currentUser?.()?.role || 'guest';
+  const rank = role => ROLE_RANK[role] ?? 0;
+  function canView(audience) {
+    const need = audience || 'public';
+    if (need === 'public') return true;
+    return rank(currentRole()) >= (ROLE_RANK[need] ?? 99);
+  }
+  const allDocs = () => [
+    ...(state.assets?.memberDocs || []),
+    ...(state.assets?.officerDocs || [])
+  ];
+  const findDoc = id => allDocs().find(d => d.id === id);
+
+  function lockPanel(kind) {
+    const office = kind === 'officer';
+    return `<div class="locked compact" style="grid-column:1/-1">
+        <div class="locked__ico"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4" y="10" width="16" height="10" rx="1.5"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+        <div>
+          <h2>${office ? '운영진 승인 후 열람·다운로드할 수 있습니다' : '가입 승인 후 열람·다운로드할 수 있습니다'}</h2>
+          <p>${office
+            ? '로그인만으로는 열리지 않습니다. 관리자가 운영진 권한을 부여한 계정에서만 자료 목록과 다운로드가 제공됩니다.'
+            : '승인된 회원 계정에서만 회원 전용 자료를 내려받을 수 있습니다.'}</p>
+        </div>
+        <a class="btn" href="#account">${office ? '로그인 · 승인 상태 확인' : '로그인 · 가입 신청'} <span class="arw">→</span></a>
+      </div>`;
+  }
+
+  function docDownload(d, label = '다운로드') {
+    if (d.storagePath) {
+      return `<button type="button" class="btn btn--ink btn--sm" data-doc-download="${esc(d.id)}">${label} <span class="arw">↓</span></button>`;
+    }
+    return `<a class="btn btn--ink btn--sm" href="${esc(d.file)}" download>${label} <span class="arw">↓</span></a>`;
+  }
+
   function docCard(d) {
     return `<article class="asset">
-      <a class="asset__thumb" href="${esc(d.file)}" target="_blank" rel="noopener"
+      <a class="asset__thumb" href="${d.storagePath ? '#' : esc(d.file)}" target="_blank" rel="noopener"
          data-preview-doc="${esc(d.id)}" aria-label="${esc(d.title)} 미리보기">
         <img src="${esc(d.thumb)}" alt="${esc(d.title)} 미리보기" loading="lazy">
         <span class="asset__ext">${esc(d.ext)}</span>
@@ -384,10 +423,29 @@
         <p>${esc(d.note)}</p>
         <div class="asset__foot">
           <span class="asset__meta">${esc(d.ext)} · ${esc(d.sizeText)}</span>
-          <a class="btn btn--ink btn--sm" href="${esc(d.file)}" download>다운로드 <span class="arw">↓</span></a>
+          ${docDownload(d)}
         </div>
       </div>
     </article>`;
+  }
+
+  async function downloadDoc(d, btn, mode = 'download') {
+    if (!d || !canView(d.audience || 'public')) return;
+    if (!d.storagePath) { window.location.href = d.file; return; }
+    const old = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '준비 중…';
+    try {
+      const url = await window.GKEB_AUTH?.docUrl(d, { download: mode === 'download' });
+      if (!url) throw new Error('자료 주소를 확인하지 못했습니다.');
+      if (mode === 'open') window.open(url, '_blank', 'noopener');
+      else window.location.href = url;
+    } catch (err) {
+      alert(err?.message || '자료를 내려받지 못했습니다. 로그인과 권한을 확인해 주세요.');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = old;
+    }
   }
 
   function logoCard(l) {
@@ -407,8 +465,16 @@
   function bindPreview(root) {
     $$('[data-preview-doc]', root).forEach(el => el.addEventListener('click', e => {
       e.preventDefault();
-      const d = state.assets.memberDocs.concat(state.assets.officerDocs).find(x => x.id === el.dataset.previewDoc);
+      const d = findDoc(el.dataset.previewDoc);
       if (d) openDoc(d);
+    }));
+    $$('[data-doc-download]', root).forEach(el => el.addEventListener('click', e => {
+      e.preventDefault();
+      downloadDoc(findDoc(el.dataset.docDownload), el, 'download');
+    }));
+    $$('[data-doc-open]', root).forEach(el => el.addEventListener('click', e => {
+      e.preventDefault();
+      downloadDoc(findDoc(el.dataset.docOpen), el, 'open');
     }));
     $$('[data-preview-logo]', root).forEach(el => el.addEventListener('click', () => {
       const l = state.assets.logos.find(x => x.id === el.dataset.previewLogo);
@@ -417,17 +483,18 @@
   }
 
   function openDoc(d) {
+    if (!d || !canView(d.audience || 'public')) return;
     openModal(`<div class="asset-view">
       <div class="asset-view__stage light"><img src="${esc(d.thumb)}" alt="${esc(d.title)} 첫 페이지"></div>
       <p class="sec-label" style="font-size:10.5px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase">${esc(d.ext)} document</p>
       <h3>${esc(d.title)}</h3>
       <p class="meta">${esc(d.note)} · ${esc(d.ext)} · ${esc(d.sizeText)}</p>
       <div class="actions">
-        <a class="btn" href="${esc(d.file)}" download>다운로드 <span class="arw">↓</span></a>
-        ${d.ext === 'PDF' ? `<a class="btn btn--line" href="${esc(d.file)}" target="_blank" rel="noopener">원본 PDF 열기</a>` : ''}
+        ${docDownload(d)}
+        ${d.ext === 'PDF' ? `<button type="button" class="btn btn--line" data-doc-open="${esc(d.id)}">원본 PDF 열기</button>` : ''}
       </div>
-      <p class="file-path">${esc(d.file)}</p>
     </div>`, true);
+    bindPreview($('#modalBody'));
   }
 
   function openLogo(l) {
@@ -447,14 +514,44 @@
     </div>`, true);
   }
 
-  function renderAssets() {
+  function renderDocGrids() {
     if (!state.assets) return;
     $$('[data-doc-grid]').forEach(grid => {
       const kind = grid.dataset.docGrid;
-      const rows = kind === 'officer' ? state.assets.officerDocs : state.assets.memberDocs;
-      grid.innerHTML = rows.map(docCard).join('');
+      const office = kind === 'officer';
+      const need = office ? 'officer' : 'member';
+      let rows;
+      if (office) rows = (state.assets.officerDocs || []);
+      else rows = (state.assets.memberDocs || []).filter(d => (d.audience || 'member') === (kind === 'member-only' ? 'member' : 'public'));
+      rows = rows.filter(d => canView(d.audience || need));
+
+      if (rows.length) {
+        grid.innerHTML = rows.map(docCard).join('');
+      } else if (kind === 'member') {
+        grid.innerHTML = '<p class="empty">등록된 공용 자료가 없습니다.</p>';
+      } else if (!canView(need)) {
+        grid.innerHTML = lockPanel(kind);
+      } else {
+        grid.innerHTML = `<p class="empty">${office ? '등록된 운영진 전용 자료가 없습니다.' : '승인된 회원에게 공개할 자료를 준비 중입니다.'}</p>`;
+      }
       bindPreview(grid);
     });
+
+    $$('[data-perm-badge]').forEach(el => {
+      const need = el.dataset.permBadge;
+      const ok = canView(need);
+      el.textContent = ok ? (need === 'officer' ? '운영진 열람 가능' : '회원 열람 가능') : '승인 후 열람';
+      el.classList.toggle('open', ok);
+      el.classList.toggle('officer', need === 'officer' && ok);
+      el.classList.toggle('member', need === 'member' && ok);
+    });
+
+    $$('[data-office-locked]').forEach(el => { el.hidden = canView('officer'); });
+  }
+
+  function renderAssets() {
+    if (!state.assets) return;
+    renderDocGrids();
 
     $$('[data-logo-grid]').forEach(grid => {
       const section = grid.closest('.lib-section');

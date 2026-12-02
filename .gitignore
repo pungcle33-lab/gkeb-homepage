@@ -3,3 +3,4 @@ __pycache__/
 .DS_Store
 tools/__pycache__/
 .supabase-db-password.txt
+downloads/office/

@@ -51,7 +51,6 @@ gkeb-site-v2/
 ├─ data/events.json        협회 일정 기본값(Supabase 연결 실패 시 대체 표시)
 ├─ downloads/logos/        로고 원본 13종 + GKEB_로고_전체패키지.zip
 ├─ downloads/docs/         공용 안내 자료 3종
-├─ downloads/office/       운영진용 상담 자료 2종
 ├─ downloads/thumbs/       카드·미리보기용 썸네일
 ├─ assets/                 로고 원본·흰색 버전·앱 아이콘·파비콘
 ├─ profiles/               운영진 사진 29장 (480×600, 4:5 크롭)
@@ -133,7 +132,7 @@ gkeb-site-v2/
 ### 안내 문서
 
 - `downloads/docs/` — `GKEB_협회안내서.pdf`(8쪽), `GKEB_협회_정의.pdf`(42쪽 · 39.7 MB), `GKEB_협회_1장_안내서.jpg`
-- `downloads/office/` — `GKEB_입회상담교육_QnA추가.pdf`(16쪽), `GKEB_상담매뉴얼_운영진용_QnA_치트시트_A4.pdf`(2장)
+- 운영진 자료 2종(`입회 상담 교육 Q&A` 16쪽, `상담 매뉴얼·운영진용 치트시트` 2장)은 **비공개 Supabase Storage `gkeb-files/office/`** 에 두고 운영진·관리자 계정만 서명 URL로 내려받습니다. 저장소의 `downloads/office/` 는 제거했습니다 (`docs/AUTH_SETUP.md` 13장).
 
 ### 화면
 

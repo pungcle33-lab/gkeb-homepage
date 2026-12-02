@@ -15,6 +15,9 @@
   const SESSION_KEY = 'gkeb.auth.session';
   const DEMO_KEY = 'gkeb.auth.demo';
   const ROLE_LABEL = { guest: '비회원', pending: '승인 대기', member: '회원', officer: '운영진', admin: '최고 관리자' };
+  const MEMBER_TYPES = cfg.auth?.memberTypes || ['정회원', '지부', '지회', '지사', '이사', '총괄이사', '전무'];
+  const OFFICER_TYPES = cfg.auth?.officerTypes || ['이사', '총괄이사', '전무'];
+  const isOfficerType = t => OFFICER_TYPES.includes(String(t || ''));
   const STATUS_LABEL = { pending: '승인 대기', approved: '승인', suspended: '접근 중지', rejected: '가입 반려' };
 
   const store = {
@@ -298,7 +301,8 @@
           <div class="field"><label for="ap-org">소속 샵·기관</label><input id="ap-org" name="organization" required value="${esc(profile?.organization || demo?.organization || '')}"></div>
           <div class="field"><label for="ap-region">활동 지역</label><input id="ap-region" name="region" required placeholder="예: 대구 동구" value="${esc(profile?.region || demo?.region || '')}"></div>
           <div class="field full"><label for="ap-type">희망 회원 유형</label>
-            <select id="ap-type" name="type">${(cfg.auth?.memberTypes || ['정회원', '지부', '지회', '지사']).map(t => `<option ${profile?.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <select id="ap-type" name="type">${MEMBER_TYPES.map(t => `<option ${profile?.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
+            <p class="hint" style="margin:6px 0 0;font-size:12.5px">이사·총괄이사·전무는 임원 등급입니다. 신청 후 관리자 승인 시 운영진 권한이 부여됩니다.</p>
           </div>
           <details class="privacy"><summary>개인정보 수집·이용 안내</summary>
             <p style="margin-top:8px">수집 항목: 로그인 이메일, 이름, 연락처, 소속, 활동 지역, 희망 회원 유형.<br>이용 목적: 협회 회원 확인, 가입 승인, 회원 서비스 제공 및 연락.<br>보유 기간: 신청 검토 및 회원 자격 유지 기간. 반려·탈퇴 후에는 불필요한 정보를 삭제합니다.<br>문의: ${esc(cfg.contact?.email || '')}</p>
@@ -349,6 +353,7 @@
     card.innerHTML = user ? dashboard(user) : authForm();
     bind(card);
     updateHeader();
+    window.dispatchEvent(new CustomEvent('gkeb:authchange', { detail: { role: user?.role || 'guest' } }));
   }
 
   function bind(root) {
@@ -685,7 +690,7 @@
         <button type="button" class="btn btn--sm" data-adm="confirm-approve" data-id="${esc(a.id)}" ${adm.busy ? 'disabled' : ''}>${adm.busy ? '처리 중…' : '승인 확정'}</button>
         <button type="button" class="btn btn--line btn--sm" data-adm="cancel">취소</button>
       </div>
-      <p class="adm-form__note">승인하면 <b>${esc(a.name || '신청자')}</b> 계정의 권한이 선택한 값으로 바뀌고 유효기간이 저장됩니다.</p>
+      <p class="adm-form__note">승인하면 <b>${esc(a.name || '신청자')}</b> 계정의 권한이 선택한 값으로 바뀌고 유효기간이 저장됩니다.${isOfficerType(a.type) ? ` 희망 유형이 <b>${esc(a.type)}</b>이므로 운영진 권한을 기본으로 선택했습니다.` : ''}</p>
     </div>`;
   }
   function admMembersHTML() {
@@ -909,7 +914,7 @@
     if (act === 'approve') {
       const app = adm.apps.find(a => a.id === id);
       if (!app) return;
-      adm.form = { id, role: 'member', expires: app.expires ? String(app.expires).slice(0, 10) : defaultExpires() };
+      adm.form = { id, role: isOfficerType(app.type) ? 'officer' : 'member', expires: app.expires ? String(app.expires).slice(0, 10) : defaultExpires() };
       adm.confirm = null;
       return refreshAdminParts();
     }
@@ -1033,12 +1038,42 @@
     await writeAudit('profile.role', `${target.name || target.email || '회원'} · ${ROLE_LABEL[target.role] || target.role} → ${ROLE_LABEL[role] || role}`);
   }
 
+  /* ── 비공개 자료(운영진 문서) 내려받기 ─────────────────────────────── */
+  /* 파일은 저장소에 두지 않고 Supabase Storage 비공개 버킷에 보관한다.
+     운영진·관리자 권한(RLS)이 있는 계정만 서명 URL 을 발급받아 내려받는다. */
+  async function docUrl(doc, opts = {}) {
+    if (!doc) return null;
+    if (!doc.storagePath) return doc.file || null;
+    if (!configured) throw new Error('미리보기 모드에서는 내려받을 수 없습니다.');
+    if (!session?.access_token) throw new Error('로그인이 필요합니다.');
+    if (!['officer', 'admin'].includes(profile?.role) && String(doc.audience || '') === 'officer') {
+      throw new Error('운영진 승인 후 내려받을 수 있습니다.');
+    }
+    const bucket = doc.storageBucket || 'gkeb-files';
+    const objectPath = String(doc.storagePath).split('/').map(encodeURIComponent).join('/');
+    const res = await fetch(`${base()}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${objectPath}`, {
+      method: 'POST',
+      headers: { apikey: sb.anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ expiresIn: 300 })
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+    if (!res.ok || !data?.signedURL) {
+      throw new Error(data?.message || data?.error || '자료 주소를 발급받지 못했습니다.');
+    }
+    const name = doc.downloadName || String(doc.storagePath).split('/').pop();
+    const suffix = opts.download === false ? '' : `&download=${encodeURIComponent(name)}`;
+    return `${base()}/storage/v1${data.signedURL}${suffix}`;
+  }
+
   /* ── 공개 API ──────────────────────────────────────────────────────── */
   window.GKEB_AUTH = {
     render,
     renderAdmin,
     currentUser,
     signOut,
+    docUrl,
     isConfigured: configured
   };
 
