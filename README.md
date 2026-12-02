@@ -48,6 +48,7 @@ gkeb-site-v2/
 ├─ data/people.json        운영진 35명 (이름·직책·분야·사진 파일)
 ├─ data/courses.json       교육과정 93개 (title, category, instructor, text)
 ├─ data/assets.json        자료실 파일 목록(로고 13종·ZIP·안내 문서 3종·운영진 문서 2종)
+├─ data/events.json        협회 일정 기본값(Supabase 연결 실패 시 대체 표시)
 ├─ downloads/logos/        로고 원본 13종 + GKEB_로고_전체패키지.zip
 ├─ downloads/docs/         공용 안내 자료 3종
 ├─ downloads/office/       운영진용 상담 자료 2종
@@ -58,6 +59,7 @@ gkeb-site-v2/
 ├─ tools/build_assets.py   자료실 파일 복사·썸네일·ZIP 생성 스크립트
 ├─ tools/shot.py           시안 스크린샷 생성 스크립트
 └─ docs/AUTH_SETUP.md      Supabase 스키마·권한·OAuth 설정 가이드
+└─ docs/events-setup.sql   협회 일정(events) 테이블·RLS·기본 일정 시드 SQL
 ```
 
 ## 요청 사항별 반영 내용
@@ -172,6 +174,14 @@ gkeb-site-v2/
 - 승인하면 `memberships`(status/expires) → `profiles`(role) → `audit_log` 순서로 저장합니다. 모든 쓰기는 RLS(`admin profile all`, `admin membership all`, `audit admin`)를 통과해야 반영됩니다.
 - `#account` 에서 관리자에게 **관리자 페이지** 버튼과 **Administration** 배너가 보입니다.
 - 정적 자원에는 `?v=날짜` 쿼리를 붙여 배포 직후 이전 `auth.js`가 캐시로 남는 문제를 막았습니다(배포할 때 이 값을 올리면 됩니다).
+
+### 협회 일정 (`#schedule`) — 2026-12-02 추가
+
+- 상단 메뉴·모바일 메뉴·하단 탭에 **협회 일정**을 추가하고, 첫 화면 공지 아래에 **다가오는 협회 일정** 카드 3개를 넣어 바로 이동할 수 있게 했습니다.
+- `#schedule` 화면: **다가오는 일정 / 지난 일정** 탭, 분류 칩(전체·세미나·포럼·박람회), 월 칩(2026년 12월 …), 월별 그룹 타임라인. 카드에 날짜·요일·시간·장소·설명과 **신청·안내 링크** 버튼(오렌지)이 표시됩니다. 날짜가 정해지지 않은 일정은 `date_label`(예: `2027.01 예정`)로 표시합니다.
+- 데이터는 Supabase `public.events` 에서 읽고, 연결 실패 시 `data/events.json` 으로 대체합니다. RLS: 공개 일정은 누구나 읽기, 쓰기는 `admin` 만.
+- 관리자 페이지(`#admin`)에 **협회 일정 관리** 섹션: 제목·시작일·종료일·표시 날짜 문구·시간·분류·장소·설명·링크·공개 여부를 입력해 추가하고, 목록에서 2단계 확인 후 삭제합니다. 변경은 `audit_log` 에 `event.create`·`event.delete` 로 기록됩니다.
+- 스키마·기본 7건 시드: `docs/events-setup.sql` (Supabase SQL Editor에서 실행).
 
 ## 남은 일 (다음 단계)
 

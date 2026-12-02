@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" href="assets/favicon-64.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261202c">
+<link rel="stylesheet" href="css/style.css?v=20261202d">
 </head>
 <body>
 
@@ -27,6 +27,7 @@
     <a href="#about" data-nav="about">협회 소개</a>
     <a href="#education" data-nav="education">교육과정</a>
     <a href="#people" data-nav="people">조직·운영진</a>
+    <a href="#schedule" data-nav="schedule">협회 일정</a>
     <a href="#join" data-nav="join">가입 안내</a>
     <a href="#office" data-nav="office">운영 자료</a>
   </nav>
@@ -40,6 +41,7 @@
   <a href="#about">협회 소개 <span>ABOUT</span></a>
   <a href="#education">교육과정 <span>EDUCATION</span></a>
   <a href="#people">조직·운영진 <span>PEOPLE</span></a>
+  <a href="#schedule">협회 일정 <span>SCHEDULE</span></a>
   <a href="#join">가입 안내 <span>MEMBERSHIP</span></a>
   <a href="#office">운영 자료 <span>OFFICE</span></a>
   <a href="#account">로그인 · 내 정보 <span>ACCOUNT</span></a>
@@ -98,6 +100,21 @@
       <span class="arw">↗</span>
     </a>
   </div>
+
+  <!-- 다가오는 협회 일정 -->
+  <section class="hschedule">
+    <div class="wrap">
+      <div class="hschedule__head">
+        <div>
+          <p class="kicker kicker--dark"><span>Upcoming</span></p>
+          <h2>다가오는 협회 일정</h2>
+        </div>
+        <a class="btn btn--line btn--sm" href="#schedule">전체 일정 보기 <span class="arw">→</span></a>
+      </div>
+      <div class="hschedule__grid" id="homeEvents"></div>
+      <p class="hschedule__note">세미나·포럼·박람회 일정은 협회 사정에 따라 변경될 수 있습니다. 신청·문의는 협회로 연락해 주세요.</p>
+    </div>
+  </section>
 
   <!-- 블랙 3단 쇼케이스 -->
   <section class="showcase">
@@ -330,6 +347,31 @@
     <div class="people-grid" id="peopleGrid"></div>
     <p class="empty" id="peopleEmpty" hidden>검색 결과가 없습니다.</p>
     <p class="people-note">프로필 사진은 제공받은 자료를 반영했습니다. 개인 소개·경력은 추가 예정입니다.<br>직급은 2026.11.30 전달된 변경 내용을 반영했습니다.</p>
+  </div>
+</section>
+
+<!-- ══ 협회 일정 ════════════════════════════════════════════════════ -->
+<section id="schedule" class="page">
+  <div class="pagehead">
+    <div class="wrap">
+      <p class="eyebrow on-paper">Association schedule</p>
+      <h1>협회 일정</h1>
+      <p class="lead">세미나·테크니컬 포럼·박람회 등 GKEB의 공식 일정을 안내합니다. 신청 링크가 있는 일정은 카드에서 바로 접수할 수 있습니다.</p>
+    </div>
+  </div>
+  <div class="wrap section section--tight">
+    <div class="sched-tabs" id="schedTabs" role="tablist" aria-label="지난 일정 보기"></div>
+    <div class="toolbar sched-toolbar">
+      <div class="chips" id="schedCats" role="group" aria-label="분류 필터"></div>
+    </div>
+    <div class="chips sched-months" id="schedMonths" role="group" aria-label="월 필터"></div>
+    <p class="result-line"><b id="schedCount">0</b> 개의 일정 <span id="schedFilterLabel" style="color:var(--muted)"></span></p>
+    <div class="sched-list" id="schedList"></div>
+    <p class="empty" id="schedEmpty" hidden>해당 조건의 일정이 없습니다.</p>
+    <div class="callout" style="margin-top:34px">
+      일정과 장소는 협회 사정에 따라 변경될 수 있습니다. 참가 신청·준비물·교육비는 일정별 안내 또는 협회 문의로 확인해 주세요.<br>
+      협회 문의 <b>010-7682-6287</b> · ppooa79@naver.com
+    </div>
   </div>
 </section>
 
@@ -663,6 +705,7 @@
           <li><a href="#about">협회 소개</a></li>
           <li><a href="#education">교육과정</a></li>
           <li><a href="#people">조직·운영진</a></li>
+          <li><a href="#schedule">협회 일정</a></li>
           <li><a href="#join">가입 안내</a></li>
           <li><a href="#faq">자주 묻는 질문</a></li>
           <li><a href="#member">자료실 · 로고</a></li>
@@ -689,6 +732,7 @@
   <a href="#home" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 10.5L12 4l8 6.5V20H4z"/></svg>홈</a>
   <a href="#education" data-nav="education"><svg viewBox="0 0 24 24"><path d="M4 6h16v12H4z"/><path d="M8 10h8M8 14h5"/></svg>교육</a>
   <a href="#people" data-nav="people"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3"/><path d="M5.5 19c0-3 2.9-4.6 6.5-4.6s6.5 1.6 6.5 4.6"/></svg>운영진</a>
+  <a href="#schedule" data-nav="schedule"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>일정</a>
   <a href="#join" data-nav="join"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>가입</a>
   <a href="#account" data-nav="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.4"/><path d="M5 20c0-3.8 3.1-5.6 7-5.6s7 1.8 7 5.6"/></svg>내 정보</a>
 </nav>
@@ -700,8 +744,8 @@
   </div>
 </dialog>
 
-<script src="js/config.js?v=20261202c"></script>
-<script src="js/app.js?v=20261202c"></script>
-<script src="js/auth.js?v=20261202c"></script>
+<script src="js/config.js?v=20261202d"></script>
+<script src="js/app.js?v=20261202d"></script>
+<script src="js/auth.js?v=20261202d"></script>
 </body>
 </html>

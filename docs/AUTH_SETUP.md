@@ -255,7 +255,7 @@ Supabase → Authentication → URL Configuration
 | Supabase URL | https://pzigzmchbiphwiehruil.supabase.co |
 | `config.js` | Project URL·anon public key 반영 완료 (service_role 키는 넣지 않음) |
 | Auth URL Configuration | Site URL `https://pungcle33-lab.github.io/gkeb-homepage`, Redirect `…/#account`, `…/**`, `http://localhost:3000/**` |
-| DB | `profiles`·`memberships`·`posts`·`files`·`audit_log` + 트리거 `handle_new_user`·`protect_profile_role`, 함수 `current_role`·`has_role`, RLS 정책 12개 적용 |
+| DB | `profiles`·`memberships`·`posts`·`files`·`audit_log`·`events`(협회 일정) + 트리거 `handle_new_user`·`protect_profile_role`·`touch_events_updated_at`, 함수 `current_role`·`has_role`, RLS 정책 적용 |
 | Storage | 비공개 버킷 `gkeb-files` 생성 (읽기: member 이상, 쓰기: admin) |
 | 카카오 로그인 | **연결 완료** (2026-12-02) — 아래 표 참고 |
 | 구글 로그인 | **미연결** — 아래 10장 참고 |
@@ -287,6 +287,7 @@ Supabase → Authentication → URL Configuration
 | 반려 | 확인 단계를 거쳐 반려 처리 | `PATCH memberships` (status=rejected) → `INSERT audit_log` |
 | 회원·권한 관리 | 이름·이메일 검색, 역할 배지, 권한 변경(승인 대기/정회원/운영진/최고 관리자) | `GET /rest/v1/profiles?select=*` → `PATCH profiles` (role) |
 | 변경 기록 | 최근 12건의 승인·반려·권한 변경 | `GET /rest/v1/audit_log?select=*&order=created_at.desc&limit=12` |
+| 협회 일정 관리 | 일정 목록(공개/비공개)·추가·삭제 | `GET/POST/DELETE /rest/v1/events` → `INSERT audit_log` (`event.create`·`event.delete`) |
 
 - 본인 계정 행은 권한 변경이 잠깁니다(스스로 강등 방지). 최고 관리자가 한 명뿐일 때 마지막 관리자를 강등하는 요청도 화면에서 막습니다. 서버 쪽에서는 `protect_profile_role` 트리거와 `admin profile all` RLS 정책이 같은 규칙을 강제합니다.
 - 남의 권한을 `admin` 으로 올리거나 `admin` 을 내리는 경우에는 한 번 더 확인 단계를 거칩니다.
@@ -303,3 +304,26 @@ Supabase → Authentication → URL Configuration
 3. 사용자 인증 정보 → OAuth 클라이언트 ID(웹 애플리케이션) 생성, 승인된 리디렉션 URI `https://pzigzmchbiphwiehruil.supabase.co/auth/v1/callback`
 4. Client ID/Secret을 Supabase → Authentication → Providers → Google 에 입력 후 Enable
 5. 두 경우 모두 완료 후 `js/config.js`의 `auth.kakao.enabled` / `auth.google.enabled`를 `true`로 변경해 배포
+
+## 12. 협회 일정 (`public.events`)
+
+실행 SQL: `docs/events-setup.sql` (2026-12-02 Supabase SQL Editor에서 적용 완료).
+
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| `id` | uuid | 기본키 (`gen_random_uuid()`) |
+| `title` | text | 일정 제목 |
+| `event_date` | date | 시작일 (정렬 기준) |
+| `end_date` | date | 종료일 (여러 날 일정) |
+| `date_label` | text | 날짜 대신 표시할 문구 (예: `2027.01 예정`) |
+| `time_text` | text | 시간 표기 (예: `13:00`, `일정 추후 공지`) |
+| `location` | text | 장소 |
+| `category` | text | `세미나`·`포럼`·`박람회`·`기타` |
+| `description` | text | 안내 문구 |
+| `link_url` | text | 신청·안내 링크 |
+| `is_public` | boolean | 공개 여부 (기본 true) |
+| `created_at` / `updated_at` | timestamptz | 생성·수정 시각 (수정 시 트리거가 갱신) |
+
+- RLS: `events public read` — `is_public = true` 이거나 관리자일 때 `select`. `events admin write` — `admin` 만 `insert/update/delete`. 익명(anon) 쓰기는 RLS에서 401로 거부됩니다.
+- 홈페이지는 anon 키로 `GET /rest/v1/events?select=*&order=event_date.asc` 를 읽고, 실패하면 `data/events.json` 으로 대체합니다.
+- 기본 일정 7건(2026-12-06 유륜타투 원데이 세미나 ~ 2027-05-20 엑스코 박람회)을 시드로 넣었습니다. 이후 일정은 관리자 페이지 → **협회 일정 관리**에서 추가·삭제합니다.

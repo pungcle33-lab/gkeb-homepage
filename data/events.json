@@ -1,0 +1,93 @@
+[
+  {
+    "id": "seed-2026-12-06-yuryun",
+    "title": "유륜타투 원데이 세미나",
+    "event_date": "2026-12-06",
+    "end_date": null,
+    "date_label": null,
+    "time_text": null,
+    "location": "아델라뷰티",
+    "category": "세미나",
+    "description": "유륜타투 원데이 세미나입니다. 참가 신청과 준비물은 협회로 문의해 주세요.",
+    "link_url": null,
+    "is_public": true
+  },
+  {
+    "id": "seed-2026-12-20-forum",
+    "title": "GKEB 테크니컬 포럼",
+    "event_date": "2026-12-20",
+    "end_date": null,
+    "date_label": null,
+    "time_text": null,
+    "location": "천안",
+    "category": "포럼",
+    "description": "시연자는 유니폼, 일반 회원은 블랙 착장으로 참석합니다.",
+    "link_url": null,
+    "is_public": true
+  },
+  {
+    "id": "seed-2027-01-17-gwangju",
+    "title": "2027 뷰티트렌드 No.1 IN 광주 세미나",
+    "event_date": "2027-01-17",
+    "end_date": null,
+    "date_label": null,
+    "time_text": "13:00",
+    "location": "광주 아이와즈 (광주 광산구 상완길 71, 3층)",
+    "category": "세미나",
+    "description": "2027 뷰티트렌드 No.1 IN 광주 세미나입니다. 아래 신청 링크에서 접수할 수 있습니다.",
+    "link_url": "https://naver.me/GhwTm00s",
+    "is_public": true
+  },
+  {
+    "id": "seed-2027-01-24-lash",
+    "title": "속눈썹펌 세미나 · 알고 나면 달라지는 속눈썹펌의 기본",
+    "event_date": "2027-01-24",
+    "end_date": null,
+    "date_label": null,
+    "time_text": "13:00",
+    "location": "광주 (장소 추후 공지)",
+    "category": "세미나",
+    "description": "속눈썹펌의 기본을 다시 정리하는 세미나입니다. 장소는 추후 공지됩니다.",
+    "link_url": null,
+    "is_public": true
+  },
+  {
+    "id": "seed-2027-01-marketing",
+    "title": "마케팅 세미나",
+    "event_date": "2027-01-31",
+    "end_date": null,
+    "date_label": "2027.01 예정",
+    "time_text": "일정 추후 공지",
+    "location": null,
+    "category": "세미나",
+    "description": "2027년 1월 중 개최 예정입니다. 일정이 확정되면 공지합니다.",
+    "link_url": null,
+    "is_public": true
+  },
+  {
+    "id": "seed-2027-02-pmu",
+    "title": "PMU 세미나",
+    "event_date": "2027-02-28",
+    "end_date": null,
+    "date_label": "2027.02 예정",
+    "time_text": "일정 추후 공지",
+    "location": null,
+    "category": "세미나",
+    "description": "2027년 2월 중 개최 예정입니다. 일정이 확정되면 공지합니다.",
+    "link_url": null,
+    "is_public": true
+  },
+  {
+    "id": "seed-2027-05-20-exco",
+    "title": "2027 대구 엑스코(EXCO) 미용 교육·비즈니스 박람회",
+    "event_date": "2027-05-20",
+    "end_date": "2027-05-22",
+    "date_label": null,
+    "time_text": null,
+    "location": "대구 엑스코(EXCO)",
+    "category": "박람회",
+    "description": "미용 교육·비즈니스 박람회입니다. 부스 참가 안내는 링크에서 확인할 수 있습니다.",
+    "link_url": "https://pungcle33-lab.github.io/gkeb-expo-2027/",
+    "is_public": true
+  }
+]

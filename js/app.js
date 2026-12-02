@@ -12,15 +12,19 @@
     assets: null,
     people: [],
     courses: [],
+    events: [],
     personGroup: '',
     personQuery: '',
     courseCat: '',
     courseQuery: '',
-    pendingCourseCat: null
+    pendingCourseCat: null,
+    eventTab: 'upcoming',
+    eventCat: '',
+    eventMonth: ''
   };
 
   /* ── 라우팅 ─────────────────────────────────────────────────────────── */
-  const NAV_IDS = ['home', 'about', 'education', 'people', 'join', 'faq', 'office', 'member', 'account', 'admin'];
+  const NAV_IDS = ['home', 'about', 'education', 'people', 'schedule', 'join', 'faq', 'office', 'member', 'account', 'admin'];
   const ALIAS = { resources: 'office', library: 'member' };
 
   function currentRoute() {
@@ -48,6 +52,7 @@
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
     if (id === 'account') window.GKEB_AUTH?.render();
     if (id === 'admin') window.GKEB_AUTH?.renderAdmin?.();
+    if (id === 'schedule') renderSchedule();
     if (state.pendingCourseCat !== null && id === 'education') {
       state.courseCat = state.pendingCourseCat;
       state.pendingCourseCat = null;
@@ -398,6 +403,214 @@
     });
   }
 
+  /* ── 협회 일정 ──────────────────────────────────────────────────────── */
+  const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+  const EVENT_CATS = ['세미나', '포럼', '박람회', '기타'];
+  const todayKST = () => new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).format(new Date());
+  const ymd = v => String(v || '').slice(0, 10);
+  const parseYMD = s => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ''));
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
+  };
+  const mdText = s => {
+    const d = parseYMD(s);
+    return d ? `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}` : '';
+  };
+  const wdText = s => { const d = parseYMD(s); return d ? WEEKDAY[d.getDay()] : ''; };
+  const monthKey = e => ymd(e.event_date).slice(0, 7);
+  const monthLabel = key => key ? `${key.slice(0, 4)}년 ${Number(key.slice(5, 7))}월` : '';
+  const eventEnd = e => ymd(e.end_date) || ymd(e.event_date);
+  const isPastEvent = e => eventEnd(e) < todayKST();
+
+  function eventWhen(e) {
+    if (e.date_label) return e.date_label;
+    const start = parseYMD(e.event_date);
+    if (!start) return '';
+    const head = `${start.getFullYear()}.${mdText(e.event_date)} (${wdText(e.event_date)})`;
+    if (e.end_date && ymd(e.end_date) !== ymd(e.event_date)) {
+      const end = parseYMD(e.end_date);
+      const tail = end.getFullYear() === start.getFullYear()
+        ? mdText(e.end_date)
+        : `${end.getFullYear()}.${mdText(e.end_date)}`;
+      return `${head} – ${tail} (${wdText(e.end_date)})`;
+    }
+    return head;
+  }
+
+  function eventDateBlock(e) {
+    if (e.date_label) {
+      const d = parseYMD(e.event_date);
+      return { big: d ? `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}` : '—', small: '예정' };
+    }
+    const big = mdText(e.event_date);
+    if (!big) return { big: '—', small: '' };
+    if (e.end_date && ymd(e.end_date) !== ymd(e.event_date)) {
+      return { big, small: `${wdText(e.event_date)} – ${mdText(e.end_date)} ${wdText(e.end_date)}` };
+    }
+    return { big, small: `${wdText(e.event_date)}요일` };
+  }
+
+  const catClass = cat => ({ '세미나': 'is-seminar', '포럼': 'is-forum', '박람회': 'is-expo' }[cat] || 'is-etc');
+
+  function renderSchedTabs() {
+    const box = $('#schedTabs');
+    if (!box) return;
+    const upcoming = state.events.filter(e => !isPastEvent(e)).length;
+    const past = state.events.filter(isPastEvent).length;
+    box.innerHTML = `
+      <button type="button" class="sched-tab ${state.eventTab === 'upcoming' ? 'is-on' : ''}" role="tab" aria-selected="${state.eventTab === 'upcoming'}" data-sched-tab="upcoming">다가오는 일정<span class="n">${upcoming}</span></button>
+      <button type="button" class="sched-tab ${state.eventTab === 'past' ? 'is-on' : ''}" role="tab" aria-selected="${state.eventTab === 'past'}" data-sched-tab="past">지난 일정<span class="n">${past}</span></button>`;
+    $$('[data-sched-tab]', box).forEach(b => b.addEventListener('click', () => {
+      state.eventTab = b.dataset.schedTab;
+      state.eventMonth = '';
+      renderSchedule();
+    }));
+  }
+
+  function renderSchedCats() {
+    const box = $('#schedCats');
+    if (!box) return;
+    const scope = state.events.filter(e => state.eventTab === 'past' ? isPastEvent(e) : !isPastEvent(e));
+    const chip = (label, value, n) =>
+      `<button class="chip ${state.eventCat === value ? 'is-on' : ''}" data-sched-cat="${esc(value)}">${esc(label)}<span class="n">${n}</span></button>`;
+    box.innerHTML = chip('전체', '', scope.length)
+      + EVENT_CATS.filter(c => scope.some(e => e.category === c)).map(c => chip(c, c, scope.filter(e => e.category === c).length)).join('');
+    $$('[data-sched-cat]', box).forEach(b => b.addEventListener('click', () => {
+      state.eventCat = b.dataset.schedCat;
+      state.eventMonth = '';
+      renderSchedule();
+    }));
+  }
+
+  function renderSchedMonths() {
+    const box = $('#schedMonths');
+    if (!box) return;
+    const scope = state.events
+      .filter(e => state.eventTab === 'past' ? isPastEvent(e) : !isPastEvent(e))
+      .filter(e => !state.eventCat || e.category === state.eventCat);
+    const keys = [...new Set(scope.map(monthKey))].filter(Boolean).sort();
+    if (state.eventTab === 'past') keys.reverse();
+    const chip = (label, value, n) =>
+      `<button class="chip ${state.eventMonth === value ? 'is-on' : ''}" data-sched-month="${esc(value)}">${esc(label)}<span class="n">${n}</span></button>`;
+    box.innerHTML = chip('전체 기간', '', scope.length)
+      + keys.map(k => chip(monthLabel(k), k, scope.filter(e => monthKey(e) === k).length)).join('');
+    $$('[data-sched-month]', box).forEach(b => b.addEventListener('click', () => {
+      state.eventMonth = b.dataset.schedMonth;
+      renderSchedule();
+    }));
+  }
+
+  function schedItemHTML(e) {
+    const blk = eventDateBlock(e);
+    const past = isPastEvent(e);
+    const time = (e.time_text || '').trim();
+    const place = (e.location || '').trim();
+    const desc = (e.description || '').trim();
+    const link = (e.link_url || '').trim();
+    return `<article class="sched-item${past ? ' is-past' : ''}" data-event-id="${esc(e.id || '')}">
+      <div class="sched-item__date"><b>${esc(blk.big)}</b><span>${esc(blk.small)}</span></div>
+      <div class="sched-item__body">
+        <div class="sched-item__top">
+          <span class="sched-cat ${catClass(e.category)}">${esc(e.category || '기타')}</span>
+          ${time ? `<span class="sched-time">${esc(time)}</span>` : ''}
+        </div>
+        <h3>${esc(e.title || '')}</h3>
+        ${desc ? `<p class="sched-desc">${esc(desc)}</p>` : ''}
+        <div class="sched-meta">
+          <span><i>일시</i>${esc(eventWhen(e))}${time && !e.date_label ? ` · ${esc(time)}` : ''}</span>
+          ${place ? `<span><i>장소</i>${esc(place)}</span>` : ''}
+        </div>
+        ${link ? `<a class="btn btn--sm sched-link" href="${esc(link)}" target="_blank" rel="noopener">신청 · 안내 링크 <span class="arw">↗</span></a>` : ''}
+      </div>
+    </article>`;
+  }
+
+  function renderSchedule() {
+    const list = $('#schedList');
+    if (!list) return;
+    renderSchedTabs();
+    renderSchedCats();
+    renderSchedMonths();
+
+    const past = state.eventTab === 'past';
+    let rows = state.events.filter(e => past ? isPastEvent(e) : !isPastEvent(e));
+    if (state.eventCat) rows = rows.filter(e => e.category === state.eventCat);
+    if (state.eventMonth) rows = rows.filter(e => monthKey(e) === state.eventMonth);
+    rows = rows.slice().sort((a, b) => {
+      const cmp = ymd(a.event_date).localeCompare(ymd(b.event_date));
+      return past ? -cmp : cmp;
+    });
+
+    const groups = [];
+    rows.forEach(e => {
+      const key = monthKey(e);
+      const last = groups[groups.length - 1];
+      if (last && last.key === key) last.items.push(e);
+      else groups.push({ key, items: [e] });
+    });
+
+    list.innerHTML = groups.map(g => `
+      <section class="sched-group">
+        <div class="sched-group__head"><b>${esc(monthLabel(g.key))}</b><span>${g.items.length}개 일정</span></div>
+        ${g.items.map(schedItemHTML).join('')}
+      </section>`).join('');
+
+    $('#schedCount').textContent = rows.length;
+    const bits = [];
+    if (state.eventCat) bits.push(state.eventCat);
+    if (state.eventMonth) bits.push(monthLabel(state.eventMonth));
+    $('#schedFilterLabel').textContent = bits.length ? `· ${bits.join(' · ')}` : '';
+    const empty = $('#schedEmpty');
+    if (empty) {
+      empty.hidden = rows.length > 0;
+      empty.textContent = past ? '아직 지난 일정이 없습니다.' : '예정된 일정이 없습니다. 새 일정이 등록되면 이곳에 표시됩니다.';
+    }
+  }
+
+  function renderHomeEvents() {
+    const box = $('#homeEvents');
+    if (!box) return;
+    const rows = state.events.filter(e => !isPastEvent(e))
+      .sort((a, b) => ymd(a.event_date).localeCompare(ymd(b.event_date)))
+      .slice(0, 3);
+    const section = box.closest('.hschedule');
+    if (!rows.length) { if (section) section.hidden = true; return; }
+    if (section) section.hidden = false;
+    box.innerHTML = rows.map(e => {
+      const blk = eventDateBlock(e);
+      const place = (e.location || '').trim();
+      return `<a class="hschedule__card" href="#schedule">
+        <span class="hschedule__date"><b>${esc(blk.big)}</b><i>${esc(blk.small)}</i></span>
+        <span class="hschedule__cat ${catClass(e.category)}">${esc(e.category || '기타')}</span>
+        <b class="hschedule__title">${esc(e.title || '')}</b>
+        <span class="hschedule__when">${esc(eventWhen(e))}</span>
+        ${place ? `<span class="hschedule__place">${esc(place)}</span>` : ''}
+        <span class="hschedule__go">일정 보기 <i>→</i></span>
+      </a>`;
+    }).join('');
+  }
+
+  /* Supabase events → 실패하면 data/events.json */
+  async function loadEvents() {
+    const sb = cfg.supabase || {};
+    if (sb.url && sb.anonKey) {
+      try {
+        const res = await fetch(`${String(sb.url).replace(/\/+$/, '')}/rest/v1/events?select=*&order=event_date.asc`, {
+          cache: 'no-store',
+          headers: { apikey: sb.anonKey, Authorization: `Bearer ${sb.anonKey}` }
+        });
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows)) return rows.filter(e => e.is_public !== false);
+        }
+      } catch { /* 아래 정적 파일로 대체 */ }
+    }
+    const rows = await loadJSON('data/events.json').catch(() => []);
+    return Array.isArray(rows) ? rows.filter(e => e.is_public !== false) : [];
+  }
+
   /* ── FAQ ────────────────────────────────────────────────────────────── */
   const faqState = { q: '', cat: '' };
   function renderFaqChips() {
@@ -434,18 +647,22 @@
   /* ── 부트스트랩 ─────────────────────────────────────────────────────── */
   (async () => {
     try {
-      const [people, courses, assets] = await Promise.all([
+      const [people, courses, assets, events] = await Promise.all([
         loadJSON('data/people.json'),
         loadJSON('data/courses.json'),
-        loadJSON('data/assets.json').catch(() => null)
+        loadJSON('data/assets.json').catch(() => null),
+        loadEvents().catch(() => [])
       ]);
       state.people = people;
       state.courses = courses;
       state.assets = assets;
+      state.events = events;
       renderAssets();
       if ($('#peopleGrid')) { renderPersonChips(); renderPeople(); }
       if ($('#courseGrid')) { renderCourseChips(); renderCourses(); }
       renderHomeFields();
+      renderHomeEvents();
+      renderSchedule();
       renderFaqChips();
       applyFaq();
       window.GKEB_DATA = state;

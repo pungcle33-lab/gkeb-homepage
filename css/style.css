@@ -676,7 +676,7 @@ details.privacy summary{cursor:pointer;color:var(--ink);font-size:12.5px}
   display:none;position:fixed;left:0;right:0;bottom:0;z-index:55;
   background:rgba(246,245,239,.94);backdrop-filter:blur(16px);border-top:1px solid var(--line);
   padding:8px 4px calc(8px + env(safe-area-inset-bottom));
-  grid-template-columns:repeat(5,1fr)
+  grid-template-columns:repeat(6,1fr)
 }
 .tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;padding:5px 2px;color:var(--muted)}
 .tabbar svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.4}
@@ -1368,4 +1368,107 @@ select:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgba(32,36,3
   .adm-audit__who{text-align:left}
   .adm-search{max-width:none}
   .admin-callout{padding:18px 20px}
+}
+
+/* ==========================================================================
+   협회 일정 (#schedule) · 홈 일정 카드 · 관리자 일정 관리
+   ========================================================================== */
+
+/* ── 홈: 다가오는 일정 ─────────────────────────────────────────────── */
+.hschedule{
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  background:var(--paper-warm);padding:clamp(34px,4.6vw,56px) 0
+}
+.hschedule__head{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;flex-wrap:wrap;margin-bottom:clamp(20px,2.6vw,30px)}
+.hschedule__head h2{font-family:var(--serif);font-weight:400;font-size:clamp(24px,2.9vw,34px);letter-spacing:-.03em;margin-top:12px}
+.hschedule__grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.hschedule__card{display:grid;gap:7px;align-content:start;padding:22px 22px 20px;background:#fff;transition:background .25s var(--ease),color .25s var(--ease)}
+.hschedule__card:hover{background:var(--ink);color:var(--paper)}
+.hschedule__date{display:flex;align-items:baseline;gap:9px;font-family:var(--latin)}
+.hschedule__date b{font-size:23px;font-weight:500;letter-spacing:-.01em;line-height:1}
+.hschedule__date i{font-style:normal;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hschedule__card:hover .hschedule__date i{color:rgba(246,245,239,.62)}
+.hschedule__cat{width:max-content;margin-top:4px;font-size:10px;letter-spacing:.12em;padding:3px 8px;border:1px solid rgba(255,90,31,.34);color:var(--orange-deep);background:rgba(255,90,31,.06)}
+.hschedule__cat.is-forum{color:var(--emerald-700);border-color:rgba(20,58,46,.24);background:rgba(20,58,46,.05)}
+.hschedule__cat.is-expo{color:#8A5A12;border-color:rgba(201,162,90,.5);background:rgba(201,162,90,.12)}
+.hschedule__cat.is-etc{color:var(--muted);border-color:var(--line);background:transparent}
+.hschedule__card:hover .hschedule__cat{color:var(--gold-soft);border-color:var(--gold-line);background:rgba(201,162,90,.1)}
+.hschedule__title{font-size:16px;font-weight:600;letter-spacing:-.02em;line-height:1.5;margin-top:2px;word-break:keep-all}
+.hschedule__when,.hschedule__place{font-family:var(--latin);font-size:12px;color:var(--muted);letter-spacing:.01em}
+.hschedule__place{word-break:keep-all}
+.hschedule__card:hover .hschedule__when,.hschedule__card:hover .hschedule__place{color:rgba(246,245,239,.62)}
+.hschedule__go{margin-top:8px;font-family:var(--latin);font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--orange)}
+.hschedule__go i{font-style:normal;transition:transform .25s var(--ease);display:inline-block}
+.hschedule__card:hover .hschedule__go{color:var(--gold-soft)}
+.hschedule__card:hover .hschedule__go i{transform:translateX(4px)}
+.hschedule__note{margin-top:16px;font-size:11.5px;color:var(--muted);line-height:1.7}
+
+/* ── 일정 페이지 ───────────────────────────────────────────────────── */
+.sched-tabs{display:flex;gap:6px;margin-bottom:18px;flex-wrap:wrap}
+.sched-tab{
+  display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border:1px solid var(--line);
+  background:var(--paper-warm);color:var(--muted);font-size:13.5px;letter-spacing:-.01em;transition:.2s var(--ease)
+}
+.sched-tab:hover{border-color:var(--ink);color:var(--ink)}
+.sched-tab.is-on{background:var(--ink);border-color:var(--ink);color:#fff}
+.sched-tab .n{font-family:var(--latin);font-size:11px;opacity:.55}
+.sched-toolbar{margin-bottom:10px}
+.sched-months{margin-bottom:4px}
+
+.sched-group{margin-top:30px}
+.sched-group:first-child{margin-top:4px}
+.sched-group__head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.sched-group__head b{font-family:var(--serif);font-weight:500;font-size:18.5px;letter-spacing:-.02em}
+.sched-group__head span{font-family:var(--latin);font-size:11px;letter-spacing:.12em;color:var(--muted)}
+
+.sched-item{display:grid;grid-template-columns:118px minmax(0,1fr);gap:clamp(16px,2.6vw,34px);padding:24px 0;border-bottom:1px solid var(--line)}
+.sched-item.is-past{opacity:.66}
+.sched-item__date b{display:block;font-family:var(--latin);font-size:26px;font-weight:500;line-height:1;letter-spacing:-.02em}
+.sched-item__date span{display:block;margin-top:8px;font-size:11.5px;color:var(--muted);letter-spacing:.03em}
+.sched-item__top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.sched-cat{font-size:10px;letter-spacing:.12em;padding:3px 8px;border:1px solid rgba(255,90,31,.34);color:var(--orange-deep);background:rgba(255,90,31,.06);white-space:nowrap}
+.sched-cat.is-forum{color:var(--emerald-700);border-color:rgba(20,58,46,.24);background:rgba(20,58,46,.05)}
+.sched-cat.is-expo{color:#8A5A12;border-color:rgba(201,162,90,.5);background:rgba(201,162,90,.12)}
+.sched-cat.is-etc{color:var(--muted);border-color:var(--line);background:transparent}
+.sched-time{font-family:var(--latin);font-size:12.5px;color:var(--ink);letter-spacing:.01em}
+.sched-item__body h3{font-family:var(--serif);font-weight:400;font-size:clamp(19px,2vw,23px);line-height:1.45;letter-spacing:-.025em;word-break:keep-all}
+.sched-desc{margin-top:9px;font-size:13.8px;line-height:1.8;color:#3a3e37;max-width:62ch;word-break:keep-all}
+.sched-meta{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:11px;font-size:12.5px;color:var(--muted);line-height:1.6}
+.sched-meta i{font-style:normal;font-family:var(--latin);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#a8813f;margin-right:8px}
+.sched-link{margin-top:16px}
+
+/* ── 관리자: 협회 일정 관리 ─────────────────────────────────────────── */
+.adm-evform{
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;
+  padding:16px 18px 18px;border:1px solid var(--line);background:var(--paper-warm);margin-bottom:16px
+}
+.adm-evform .field{grid-column:span 3;min-width:0}
+.adm-evform .field.is-wide{grid-column:span 6}
+.adm-evform .field.is-full{grid-column:span 12}
+.adm-evform .field label{display:block;font-size:11px;letter-spacing:.04em;color:var(--muted);margin-bottom:6px}
+.adm-evform input,.adm-evform select,.adm-evform textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);background:#fff;font-size:13px;border-radius:0;font-family:inherit
+}
+.adm-evform textarea{resize:vertical;min-height:66px;line-height:1.6}
+.adm-evform select{background-position:right 10px center;padding-right:28px}
+.adm-evform input:focus,.adm-evform select:focus,.adm-evform textarea:focus{outline:0;border-color:var(--ink)}
+.adm-evform__check{grid-column:span 12;display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink)}
+.adm-evform__check input{width:15px;height:15px;padding:0;accent-color:var(--orange)}
+.adm-evform__act{grid-column:span 12;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px}
+.adm-evform__note{grid-column:span 12;margin:0;font-size:11.5px;color:var(--muted);line-height:1.6}
+
+@media (max-width:980px){
+  .hschedule__grid{grid-template-columns:1fr 1fr}
+  .hschedule__card:last-child:nth-child(odd){grid-column:1 / -1}
+  .adm-evform .field{grid-column:span 6}
+  .adm-evform .field.is-wide{grid-column:span 12}
+}
+@media (max-width:760px){
+  .hschedule__grid{grid-template-columns:1fr}
+  .hschedule__card:last-child:nth-child(odd){grid-column:auto}
+  .sched-item{grid-template-columns:1fr;gap:12px;padding:20px 0}
+  .sched-item__date{display:flex;align-items:baseline;gap:10px}
+  .sched-item__date span{margin-top:0}
+  .sched-tab{padding:10px 14px;font-size:12.5px}
+  .adm-evform .field,.adm-evform .field.is-wide,.adm-evform .field.is-full{grid-column:span 12}
 }

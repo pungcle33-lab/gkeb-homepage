@@ -103,7 +103,7 @@
     session = null; profile = null; demo = null;
     store.set(SESSION_KEY, null); store.set(DEMO_KEY, null);
     adm.loaded = false; adm.apps = []; adm.profiles = []; adm.audit = []; adm.form = null; adm.confirm = null;
-    adm.notice = ''; adm.error = '';
+    adm.notice = ''; adm.error = ''; adm.events = []; adm.evDraft = {}; adm.evConfirm = null;
     render();
     paintAdmin();
     updateHeader();
@@ -443,16 +443,21 @@
   const AUDIT_LABEL = {
     'membership.approve': '가입 승인',
     'membership.reject': '가입 반려',
-    'profile.role': '권한 변경'
+    'profile.role': '권한 변경',
+    'event.create': '일정 추가',
+    'event.delete': '일정 삭제'
   };
+  const EV_CATS = ['세미나', '포럼', '박람회', '기타'];
 
   const adm = {
     loaded: false, loading: false, busy: false,
     error: '', notice: '',
     tab: 'pending', q: '',
-    apps: [], profiles: [], audit: [],
+    apps: [], profiles: [], audit: [], events: [],
     form: null,      // { id, role, expires }
-    confirm: null    // { kind:'reject'|'role', id, value }
+    confirm: null,   // { kind:'reject'|'role', id, value }
+    evDraft: {},     // 새 일정 입력값
+    evConfirm: null  // 삭제 확인 중인 일정 id
   };
 
   /* 날짜·시간은 한국 시간(Asia/Seoul)으로 표시한다. Supabase 는 UTC 로 저장한다. */
@@ -484,14 +489,16 @@
     paintAdmin();
     try {
       const token = session.access_token;
-      const [apps, profiles, audit] = await Promise.all([
+      const [apps, profiles, audit, events] = await Promise.all([
         api('/rest/v1/memberships?select=*&order=created_at.desc', { token }),
         api('/rest/v1/profiles?select=*&order=created_at.asc', { token }),
-        api('/rest/v1/audit_log?select=*&order=created_at.desc&limit=12', { token })
+        api('/rest/v1/audit_log?select=*&order=created_at.desc&limit=12', { token }),
+        api('/rest/v1/events?select=*&order=event_date.asc', { token }).catch(() => [])
       ]);
       adm.apps = Array.isArray(apps) ? apps : [];
       adm.profiles = Array.isArray(profiles) ? profiles : [];
       adm.audit = Array.isArray(audit) ? audit : [];
+      adm.events = Array.isArray(events) ? events : [];
       adm.loaded = true;
     } catch (err) {
       adm.error = err.message || '관리자 데이터를 불러오지 못했습니다.';
@@ -581,6 +588,19 @@
           <input type="search" data-adm-search placeholder="이름 또는 이메일로 검색" value="${esc(adm.q)}" aria-label="회원 이름 또는 이메일로 검색">
         </label>
         <div id="admMembers">${admMembersHTML()}</div>
+      </section>
+
+      <section class="adm-sec">
+        <div class="adm-sec__head">
+          <div>
+            <p class="eyebrow on-paper">Association schedule</p>
+            <h2>협회 일정 관리</h2>
+            <p class="adm-sec__lead">협회 일정(#schedule)과 첫 화면의 다가오는 일정에 표시됩니다. 추가·삭제하면 홈페이지에 바로 반영됩니다.</p>
+          </div>
+          <span class="perm">일정 ${adm.events.length}건</span>
+        </div>
+        ${admEvFormHTML()}
+        <div id="admEvents">${admEventsHTML()}</div>
       </section>
 
       <section class="adm-sec">
@@ -704,6 +724,132 @@
     </tr>`;
   }
 
+  /* ── 관리자: 협회 일정 ───────────────────────────────────────────── */
+  const evDateText = e => {
+    if (e.date_label) return e.date_label;
+    const base = String(e.event_date || '').replace(/-/g, '.');
+    const end = e.end_date ? String(e.end_date).replace(/-/g, '.') : '';
+    return end && end !== base ? `${base} – ${end}` : base;
+  };
+
+  function admEvFormHTML() {
+    const d = adm.evDraft || {};
+    return `<form class="adm-evform" data-ev-form autocomplete="off">
+      <div class="field is-wide">
+        <label for="ev-title">제목 *</label>
+        <input id="ev-title" name="title" value="${esc(d.title || '')}" placeholder="예: 2027 뷰티트렌드 세미나" required>
+      </div>
+      <div class="field">
+        <label for="ev-start">시작일 *</label>
+        <input id="ev-start" name="event_date" type="date" value="${esc(d.event_date || '')}" required>
+      </div>
+      <div class="field">
+        <label for="ev-end">종료일</label>
+        <input id="ev-end" name="end_date" type="date" value="${esc(d.end_date || '')}">
+      </div>
+      <div class="field">
+        <label for="ev-label">표시 날짜 문구</label>
+        <input id="ev-label" name="date_label" value="${esc(d.date_label || '')}" placeholder="예: 2027.01 예정">
+      </div>
+      <div class="field">
+        <label for="ev-time">시간</label>
+        <input id="ev-time" name="time_text" value="${esc(d.time_text || '')}" placeholder="예: 13:00">
+      </div>
+      <div class="field">
+        <label for="ev-cat">분류</label>
+        <select id="ev-cat" name="category">${EV_CATS.map(c => `<option value="${c}" ${(d.category || '세미나') === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
+      </div>
+      <div class="field is-wide">
+        <label for="ev-place">장소</label>
+        <input id="ev-place" name="location" value="${esc(d.location || '')}" placeholder="예: 광주 아이와즈 3층">
+      </div>
+      <div class="field is-full">
+        <label for="ev-desc">설명</label>
+        <textarea id="ev-desc" name="description" placeholder="회원에게 보여 줄 한두 줄 안내">${esc(d.description || '')}</textarea>
+      </div>
+      <div class="field is-full">
+        <label for="ev-link">신청 · 안내 링크</label>
+        <input id="ev-link" name="link_url" type="url" value="${esc(d.link_url || '')}" placeholder="https://...">
+      </div>
+      <label class="adm-evform__check"><input type="checkbox" name="is_public" ${d.is_public === false ? '' : 'checked'}> 홈페이지에 공개 (해제하면 관리자만 볼 수 있습니다)</label>
+      <div class="adm-evform__act">
+        <button type="button" class="btn btn--sm" data-adm="event-save" ${adm.busy ? 'disabled' : ''}>${adm.busy ? '저장 중…' : '일정 추가'}</button>
+      </div>
+      <p class="adm-evform__note">저장하면 <b>#schedule</b> 과 첫 화면의 다가오는 일정에 바로 반영됩니다. 날짜 없이 ‘1월 예정’ 처럼 안내하려면 표시 날짜 문구를 채우세요.</p>
+    </form>`;
+  }
+
+  function admEventsHTML() {
+    if (adm.loading) return '<p class="adm-empty">일정을 불러오는 중입니다…</p>';
+    if (!adm.events.length) return '<p class="adm-empty">등록된 일정이 없습니다. 위에서 첫 일정을 추가해 주세요.</p>';
+    return `<div class="adm-tablewrap">
+      <table class="adm-table">
+        <caption class="visually-hidden">협회 일정 목록</caption>
+        <thead><tr><th scope="col">일정</th><th scope="col">분류</th><th scope="col">시간·장소</th><th scope="col">공개</th><th scope="col">처리</th></tr></thead>
+        <tbody>${adm.events.map(admEventRow).join('')}</tbody>
+      </table>
+    </div>`;
+  }
+
+  function admEventRow(e) {
+    const sure = adm.evConfirm === e.id;
+    const meta = [e.time_text, e.location].filter(Boolean).join(' · ');
+    return `<tr data-ev-row="${esc(e.id)}">
+      <td class="c-name" data-k="일정"><b>${esc(e.title || '—')}</b><span class="sub">${esc(evDateText(e))}</span></td>
+      <td data-k="분류">${esc(e.category || '기타')}</td>
+      <td data-k="시간·장소">${esc(meta || '—')}</td>
+      <td data-k="공개"><span class="adm-badge is-${e.is_public ? 'ok' : 'off'}">${e.is_public ? '공개' : '비공개'}</span></td>
+      <td class="act" data-k="처리">
+        ${sure
+          ? `<button type="button" class="btn btn--xs btn--danger" data-adm="event-del-confirm" data-id="${esc(e.id)}">삭제 확정</button><button type="button" class="btn btn--line btn--xs" data-adm="event-cancel">취소</button>`
+          : `<button type="button" class="btn btn--line btn--xs" data-adm="event-del" data-id="${esc(e.id)}">삭제</button>`}
+      </td>
+    </tr>`;
+  }
+
+  async function saveEvent(btn) {
+    const form = btn.closest('[data-ev-form]') || $('[data-ev-form]');
+    if (!form) return;
+    const f = new FormData(form);
+    const val = k => String(f.get(k) || '').trim();
+    const title = val('title');
+    const eventDate = val('event_date');
+    if (!title) return showAdminError('일정 제목을 입력해 주세요.');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(eventDate)) return showAdminError('시작일을 날짜로 입력해 주세요.');
+    const endDate = val('end_date');
+    if (endDate && endDate < eventDate) return showAdminError('종료일은 시작일 이후로 입력해 주세요.');
+    const body = {
+      title,
+      event_date: eventDate,
+      end_date: endDate || null,
+      date_label: val('date_label') || null,
+      time_text: val('time_text') || null,
+      location: val('location') || null,
+      category: val('category') || '기타',
+      description: val('description') || null,
+      link_url: val('link_url') || null,
+      is_public: f.get('is_public') === 'on'
+    };
+    return runAdmin(async () => {
+      await api('/rest/v1/events', {
+        method: 'POST', token: session.access_token, prefer: 'return=minimal', body
+      });
+      await writeAudit('event.create', `${title} · ${eventDate}`);
+      adm.evDraft = {};
+      adm.evConfirm = null;
+    }, `‘${title}’ 일정을 추가했습니다.`);
+  }
+
+  async function deleteEvent(id) {
+    const ev = adm.events.find(e => e.id === id);
+    if (!ev) return;
+    await api(`/rest/v1/events?id=eq.${id}`, {
+      method: 'DELETE', token: session.access_token, prefer: 'return=minimal'
+    });
+    await writeAudit('event.delete', `${ev.title || '일정'} · ${ev.event_date || ''}`.trim());
+    adm.evConfirm = null;
+  }
+
   function admAuditHTML() {
     if (adm.loading) return '<p class="adm-empty">기록을 불러오는 중입니다…</p>';
     if (!adm.audit.length) return '<p class="adm-empty">아직 변경 기록이 없습니다.</p>';
@@ -721,11 +867,17 @@
     if (root.dataset.bound) return;
     root.dataset.bound = '1';
     root.addEventListener('click', admClick);
+    root.addEventListener('submit', e => {
+      if (e.target.matches('[data-ev-form]')) e.preventDefault();
+    });
     root.addEventListener('input', e => {
       if (e.target.matches('[data-adm-search]')) {
         adm.q = e.target.value;
         const box = $('#admMembers');
         if (box) box.innerHTML = admMembersHTML();
+      }
+      if (e.target.closest('[data-ev-form]') && e.target.name) {
+        adm.evDraft[e.target.name] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
       }
     });
   }
@@ -737,6 +889,8 @@
     if (members) members.innerHTML = admMembersHTML();
     const tabs = $('.adm-tabs');
     if (tabs) tabs.innerHTML = admTabsHTML();
+    const events = $('#admEvents');
+    if (events) events.innerHTML = admEventsHTML();
   }
 
   function admClick(e) {
@@ -799,6 +953,20 @@
       if (!target || !adm.confirm) return;
       const value = adm.confirm.value;
       return runAdmin(() => setRole(target, value), `${target.name || '회원'} 님의 권한을 ${ROLE_LABEL[value] || value}(으)로 변경했습니다.`);
+    }
+    if (act === 'event-save') return saveEvent(btn);
+    if (act === 'event-del') {
+      adm.evConfirm = id;
+      return refreshAdminParts();
+    }
+    if (act === 'event-cancel') {
+      adm.evConfirm = null;
+      return refreshAdminParts();
+    }
+    if (act === 'event-del-confirm') {
+      const ev = adm.events.find(e => e.id === id);
+      if (!ev) return;
+      return runAdmin(() => deleteEvent(id), `‘${ev.title || '일정'}’ 일정을 삭제했습니다.`);
     }
   }
 
