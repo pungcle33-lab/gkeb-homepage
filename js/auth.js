@@ -611,11 +611,16 @@
       : a.status === adm.tab);
     if (!rows.length) return `<p class="adm-empty">${adm.tab === 'pending' ? '새로 승인할 신청이 없습니다.' : '해당 상태의 신청이 없습니다.'}</p>`;
     const pm = profileMap();
-    return `<div class="adm-table">
-      <div class="adm-row adm-head" aria-hidden="true">
-        <span>신청자</span><span>연락처</span><span>소속 샵·기관</span><span>활동 지역</span><span>희망 유형</span><span>신청일</span><span>상태</span><span>처리</span>
-      </div>
-      ${rows.map(a => admAppRow(a, pm)).join('')}
+    return `<div class="adm-tablewrap">
+      <table class="adm-table">
+        <caption class="visually-hidden">가입 신청 목록</caption>
+        <thead><tr>
+          <th scope="col">신청자</th><th scope="col">연락처</th><th scope="col">소속 샵·기관</th>
+          <th scope="col">활동 지역</th><th scope="col">희망 유형</th><th scope="col">신청일</th>
+          <th scope="col">상태</th><th scope="col">처리</th>
+        </tr></thead>
+        <tbody>${rows.map(a => admAppRow(a, pm)).join('')}</tbody>
+      </table>
     </div>`;
   }
 
@@ -625,22 +630,22 @@
     const open = adm.form && adm.form.id === a.id;
     const sure = adm.confirm && adm.confirm.kind === 'reject' && adm.confirm.id === a.id;
     const tel = String(a.phone || '').replace(/[^0-9+]/g, '');
-    return `<div class="adm-row${open ? ' is-open' : ''}" data-app-row="${esc(a.id)}">
-      <div class="adm-cell"><span class="k">신청자</span><b>${esc(a.name || '—')}</b>${p?.email ? `<span class="sub break">${esc(p.email)}</span>` : ''}</div>
-      <div class="adm-cell"><span class="k">연락처</span>${tel ? `<a class="tel" href="tel:${esc(tel)}">${esc(a.phone)}</a>` : '<span>—</span>'}</div>
-      <div class="adm-cell"><span class="k">소속 샵·기관</span><span>${esc(a.organization || '—')}</span></div>
-      <div class="adm-cell"><span class="k">활동 지역</span><span>${esc(a.region || '—')}</span></div>
-      <div class="adm-cell"><span class="k">희망 유형</span><span>${esc(a.type || '—')}</span></div>
-      <div class="adm-cell"><span class="k">신청일</span><span class="mono">${esc(d10(a.created_at))}</span></div>
-      <div class="adm-cell"><span class="k">상태</span><span class="adm-badge is-${st.tone}">${esc(st.label)}</span>${a.expires ? `<span class="sub">~${esc(d10(a.expires))}</span>` : ''}</div>
-      <div class="adm-cell act">
+    return `<tr data-app-row="${esc(a.id)}">
+      <td class="c-name" data-k="신청자"><b>${esc(a.name || '—')}</b>${p?.email ? `<span class="sub">${esc(p.email)}</span>` : ''}</td>
+      <td data-k="연락처">${tel ? `<a class="tel" href="tel:${esc(tel)}">${esc(a.phone)}</a>` : '—'}</td>
+      <td data-k="소속 샵·기관">${esc(a.organization || '—')}</td>
+      <td data-k="활동 지역">${esc(a.region || '—')}</td>
+      <td data-k="희망 유형">${esc(a.type || '—')}</td>
+      <td data-k="신청일" class="mono">${esc(d10(a.created_at))}</td>
+      <td data-k="상태"><span class="adm-badge is-${st.tone}">${esc(st.label)}</span>${a.expires ? `<span class="sub">~${esc(d10(a.expires))}</span>` : ''}</td>
+      <td class="act" data-k="처리">
         ${a.status === 'approved' ? '<span class="adm-done">승인됨</span>' : `<button type="button" class="btn btn--ink btn--xs" data-adm="approve" data-id="${esc(a.id)}">${a.status === 'pending' ? '승인' : '재승인'}</button>`}
         ${a.status === 'rejected' ? '' : sure
           ? `<button type="button" class="btn btn--xs btn--danger" data-adm="confirm-reject" data-id="${esc(a.id)}">반려 확정</button><button type="button" class="btn btn--line btn--xs" data-adm="cancel">취소</button>`
           : `<button type="button" class="btn btn--line btn--xs" data-adm="reject" data-id="${esc(a.id)}">반려</button>`}
-      </div>
-      ${open ? admApproveForm(a) : ''}
-    </div>`;
+      </td>
+    </tr>
+    ${open ? `<tr class="adm-detail"><td colspan="8">${admApproveForm(a)}</td></tr>` : ''}`;
   }
 
   function admApproveForm(a) {
@@ -663,15 +668,17 @@
       <p class="adm-form__note">승인하면 <b>${esc(a.name || '신청자')}</b> 계정의 권한이 선택한 값으로 바뀌고 유효기간이 저장됩니다.</p>
     </div>`;
   }
-
   function admMembersHTML() {
     if (adm.loading) return '<p class="adm-empty">회원 목록을 불러오는 중입니다…</p>';
     const q = adm.q.trim().toLowerCase();
     const rows = adm.profiles.filter(p => !q || `${p.name || ''} ${p.email || ''}`.toLowerCase().includes(q));
     if (!rows.length) return `<p class="adm-empty">${q ? '검색 결과가 없습니다.' : '아직 등록된 회원이 없습니다.'}</p>`;
-    return `<div class="adm-table adm-table--members">
-      <div class="adm-row adm-head" aria-hidden="true"><span>회원</span><span>현재 권한</span><span>가입일</span><span>권한 변경</span></div>
-      ${rows.map(admMemberRow).join('')}
+    return `<div class="adm-tablewrap">
+      <table class="adm-table adm-table--members">
+        <caption class="visually-hidden">회원 권한 목록</caption>
+        <thead><tr><th scope="col">회원</th><th scope="col">현재 권한</th><th scope="col">가입일</th><th scope="col">권한 변경</th></tr></thead>
+        <tbody>${rows.map(admMemberRow).join('')}</tbody>
+      </table>
     </div>`;
   }
 
@@ -680,11 +687,11 @@
     const role = p.role || 'pending';
     const sure = adm.confirm && adm.confirm.kind === 'role' && adm.confirm.id === p.id;
     const value = sure ? adm.confirm.value : role;
-    return `<div class="adm-row adm-row--member" data-member-row="${esc(p.id)}">
-      <div class="adm-cell"><span class="k">회원</span><b>${esc(p.name || '이름 없음')}${self ? '<span class="adm-self">본인</span>' : ''}</b><span class="sub break">${esc(p.email || '—')}</span></div>
-      <div class="adm-cell"><span class="k">현재 권한</span><span class="adm-badge is-${esc(role)}">${esc(ROLE_LABEL[role] || role)}</span></div>
-      <div class="adm-cell"><span class="k">가입일</span><span class="mono">${esc(d10(p.created_at))}</span></div>
-      <div class="adm-cell act">
+    return `<tr data-member-row="${esc(p.id)}">
+      <td class="c-name" data-k="회원"><b>${esc(p.name || '이름 없음')}${self ? '<span class="adm-self">본인</span>' : ''}</b><span class="sub">${esc(p.email || '—')}</span></td>
+      <td data-k="현재 권한"><span class="adm-badge is-${esc(role)}">${esc(ROLE_LABEL[role] || role)}</span></td>
+      <td data-k="가입일" class="mono">${esc(d10(p.created_at))}</td>
+      <td class="act" data-k="권한 변경">
         <select class="adm-select" data-adm-role-for="${esc(p.id)}" aria-label="${esc(p.name || p.email || '회원')} 권한" ${self ? 'disabled' : ''}>
           ${ALL_ROLES.map(r => `<option value="${r.id}" ${value === r.id ? 'selected' : ''}>${r.label}</option>`).join('')}
         </select>
@@ -693,8 +700,8 @@
           : sure
             ? `<button type="button" class="btn btn--xs btn--danger" data-adm="confirm-role" data-id="${esc(p.id)}">${esc(ROLE_LABEL[adm.confirm.value] || '')}로 변경</button><button type="button" class="btn btn--line btn--xs" data-adm="cancel">취소</button>`
             : `<button type="button" class="btn btn--line btn--xs" data-adm="save-role" data-id="${esc(p.id)}">저장</button>`}
-      </div>
-    </div>`;
+      </td>
+    </tr>`;
   }
 
   function admAuditHTML() {
