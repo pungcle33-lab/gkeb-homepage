@@ -47,8 +47,31 @@
     });
     const text = await res.text();
     const data = text ? JSON.parse(text) : null;
-    if (!res.ok) throw new Error(data?.msg || data?.error_description || data?.message || '요청을 처리하지 못했습니다.');
+    if (!res.ok) {
+      const err = new Error(data?.msg || data?.error_description || data?.message || '요청을 처리하지 못했습니다.');
+      err.status = res.status;
+      throw err;
+    }
     return data;
+  }
+
+  /** 만료된 액세스 토큰을 리프레시 토큰으로 갱신한다 (세션 유지) */
+  async function refreshSession() {
+    if (!configured || !session?.refresh_token) return false;
+    try {
+      const data = await api('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST', body: { refresh_token: session.refresh_token }
+      });
+      if (!data?.access_token) return false;
+      session = {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token || session.refresh_token,
+        expires_at: Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600),
+        user: data.user || session.user
+      };
+      store.set(SESSION_KEY, session);
+      return true;
+    } catch { return false; }
   }
 
   function currentUser() {
@@ -124,8 +147,15 @@
 
   async function loadProfile() {
     if (!session) return;
+    const read = async () => api(`/rest/v1/profiles?id=eq.${session.user.id}&select=*`, { token: session.access_token });
     try {
-      const rows = await api(`/rest/v1/profiles?id=eq.${session.user.id}&select=*`, { token: session.access_token });
+      let rows;
+      try { rows = await read(); }
+      catch (err) {
+        /* 토큰이 만료됐으면(401) 한 번 갱신하고 다시 읽는다 */
+        if (err?.status === 401 && await refreshSession()) rows = await read();
+        else throw err;
+      }
       profile = rows?.[0] || null;
     } catch { profile = null; }
   }
@@ -1051,14 +1081,19 @@
     }
     const bucket = doc.storageBucket || 'gkeb-files';
     const objectPath = String(doc.storagePath).split('/').map(encodeURIComponent).join('/');
-    const res = await fetch(`${base()}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${objectPath}`, {
-      method: 'POST',
-      headers: { apikey: sb.anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ expiresIn: 300 })
-    });
-    const text = await res.text();
-    let data = null;
-    try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+    const sign = async () => {
+      const res = await fetch(`${base()}/storage/v1/object/sign/${encodeURIComponent(bucket)}/${objectPath}`, {
+        method: 'POST',
+        headers: { apikey: sb.anonKey, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiresIn: 300 })
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+      return { res, data };
+    };
+    let { res, data } = await sign();
+    if (res.status === 401 && await refreshSession()) ({ res, data } = await sign());
     if (!res.ok || !data?.signedURL) {
       throw new Error(data?.message || data?.error || '자료 주소를 발급받지 못했습니다.');
     }
