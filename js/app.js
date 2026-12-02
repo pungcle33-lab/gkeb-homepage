@@ -599,7 +599,6 @@
     const shots = imgs.map((it, i) => `
       <button type="button" class="sched-shot" data-ev-shot="${i}" data-event-id="${esc(e.id || '')}" aria-label="${esc(it.alt || `포스터 ${i + 1} 크게 보기`)}">
         <img src="${esc(it.thumb)}" alt="${esc(it.alt || '')}" loading="lazy">
-        <span class="sched-shot__n">${i + 1}</span>
       </button>`).join('');
     const mod = imgs.length === 1 ? ' sched-gallery--one' : (imgs.length === 2 ? ' sched-gallery--two' : '');
     return `<div class="sched-gallery${mod}">
