@@ -3,7 +3,7 @@
 import os, json
 from playwright.sync_api import sync_playwright
 
-BASE = "https://pungcle33-lab.github.io/gkeb-homepage/?v=20261202g"
+BASE = "https://pungcle33-lab.github.io/gkeb-homepage/?v=20261202h"
 OUT = "/workspace/gkeb-schedule-verify"
 
 
