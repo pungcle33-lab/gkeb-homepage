@@ -201,7 +201,24 @@
 
   const groupOrder = ['경영', '교육', 'PMU', '속눈썹', '피부', '네일', '기타 기술', '지부·지회'];
 
-  const profileSrc = p => p.photo ? `profiles/${encodeURIComponent(p.photo)}?v=20261202p` : '';
+  const profileSrc = p => p.photo ? `profiles/${encodeURIComponent(p.photo)}?v=20261202q` : '';
+
+  /* 인스타그램 아이디: 문자열("@a, @b")·배열·프로필 URL 어느 쪽이 와도 아이디만 뽑아 쓴다. */
+  function igHandles(p) {
+    const raw = p.instagram;
+    const parts = Array.isArray(raw) ? raw : (raw ? String(raw).split(/[\s,;]+/) : []);
+    const out = [];
+    parts.forEach(part => {
+      let s = String(part).trim();
+      if (!s) return;
+      const m = s.match(/instagram\.com\/([^\/\s?#]+)/i);
+      if (m) s = m[1];
+      s = s.replace(/^@+/, '').replace(/\/+$/, '').trim();
+      if (/^[A-Za-z0-9._]{1,30}$/.test(s) && !out.includes(s)) out.push(s);
+    });
+    return out;
+  }
+  const igUrl = h => `https://www.instagram.com/${encodeURIComponent(h)}/`;
 
   function peopleChipsHTML() {
     const groups = groupOrder.filter(g => state.people.some(p => p.group === g));
@@ -235,9 +252,13 @@
       const inner = src
         ? `<img src="${esc(src)}" alt="${esc(p.name)} 프로필" loading="lazy">`
         : `<span class="person__noimg"><span class="person__initials">${esc(p.name[0])}</span></span>`;
+      const igs = igHandles(p);
+      const igLine = igs.length
+        ? `<span class="person__ig">@${esc(igs[0])}${igs.length > 1 ? ` +${igs.length - 1}` : ''}</span>`
+        : '';
       return `<button class="person" data-person="${esc(p.name)}" aria-label="${esc(p.name)} ${esc(p.role)} 상세 보기">
         <span class="person__ph">${inner}<span class="person__plus">+</span>
-          <span class="person__meta"><span class="person__role">${esc(p.role)}</span><span class="person__name">${esc(p.name)}</span></span>
+          <span class="person__meta"><span class="person__role">${esc(p.role)}</span><span class="person__name">${esc(p.name)}</span>${igLine}</span>
         </span>
       </button>`;
     }).join('');
@@ -253,6 +274,11 @@
     const p = state.people.find(x => x.name === name);
     if (!p) return;
     const src = profileSrc(p);
+    const igs = igHandles(p);
+    const igBlock = igs.length
+      ? `<p class="sec-label">Instagram</p>
+         <p class="ig-links">${igs.map(h => `<a class="ig-link" href="${esc(igUrl(h))}" target="_blank" rel="noopener">@${esc(h)} ↗</a>`).join('')}</p>`
+      : '';
     const courses = state.courses.filter(c => c.instructor?.startsWith(name));
     const list = courses.length
       ? `<ul class="courses">${courses.slice(0, 8).map(c => `<li>${esc(c.title)}</li>`).join('')}</ul>
@@ -265,6 +291,7 @@
         <p class="role">${esc(p.role)}</p>
         <h3>${esc(p.name)}</h3>
         <div class="tags"><span>${esc(p.group)}</span><span>GKEB 운영진</span></div>
+        ${igBlock}
         <p class="sec-label">담당 교육 ${courses.length ? `· ${courses.length}개` : ''}</p>
         ${list}
         <div style="display:flex;gap:8px;flex-wrap:wrap">

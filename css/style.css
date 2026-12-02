@@ -388,6 +388,7 @@ body.menu-open .hdr__burger span::after{top:0;transform:rotate(-45deg)}
 .person__meta{position:absolute;left:0;right:0;bottom:0;padding:16px 16px 15px;color:#fff;z-index:1}
 .person__role{font-size:10.5px;letter-spacing:.08em;color:var(--gold-soft);display:block}
 .person__name{font-family:var(--serif);font-size:20px;letter-spacing:-.02em;display:block;margin-top:3px;line-height:1.2}
+.person__ig{font-size:10px;letter-spacing:.02em;color:rgba(255,255,255,.72);display:block;margin-top:3px;line-height:1.3}
 .person__plus{
   position:absolute;right:12px;top:12px;width:26px;height:26px;border-radius:50%;
   border:1px solid rgba(255,255,255,.35);color:#fff;display:grid;place-items:center;font-size:13px;
@@ -647,6 +648,9 @@ details.privacy summary{cursor:pointer;color:var(--ink);font-size:12.5px}
 .modal .tags{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
 .modal .tags span{font-size:11px;border:1px solid var(--line);padding:3px 9px;border-radius:99px;color:var(--muted)}
 .modal .sec-label{font-family:var(--latin);font-size:10.5px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-bottom:8px}
+.modal .ig-links{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 20px}
+.modal .ig-link{font-size:12px;color:var(--ink);border:1px solid var(--line);padding:5px 11px;border-radius:99px;transition:background .2s,border-color .2s}
+.modal .ig-link:hover{background:#fff;border-color:var(--gold)}
 .modal ul.courses{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:6px;font-size:13px;color:var(--ink)}
 .modal ul.courses li{padding-left:14px;position:relative}
 .modal ul.courses li::before{content:"";position:absolute;left:0;top:9px;width:5px;height:1px;background:var(--gold)}
