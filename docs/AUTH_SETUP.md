@@ -275,7 +275,25 @@ Supabase → Authentication → URL Configuration
 > 카카오 `account_email` 동의항목은 **비즈 앱**에서만 설정할 수 있다. Supabase Auth 의 Kakao Provider 는 이 스코프를 항상 함께 요청하므로, 비즈 앱이 아니면 `KOE205` 오류로 로그인이 막힌다. 그래서 앱을 개인 개발자 비즈 앱으로 전환했다(앱 아이콘 등록 + 전환 목적 `이메일 필수 동의`).
 > 소셜 로그인 복귀 시 토큰은 `#account#access_token=…` 형태로 돌아오며, `js/auth.js` 의 `applyRedirect()` 가 이를 읽어 세션을 저장하고 `#account` 로 정리한다.
 
-## 10. 남은 구글 로그인 연결 절차
+## 10. 관리자 페이지 (`#admin`)
+
+`js/auth.js` 의 관리자 모듈이 `role = 'admin'` 계정에서만 실제 화면을 그립니다. 비로그인·일반 회원에게는 "최고 관리자만 사용할 수 있습니다" 안내와 로그인/내 정보 버튼만 보입니다.
+
+| 영역 | 내용 | 사용하는 테이블·API |
+|---|---|---|
+| 지표 | 승인 대기 · 승인 완료 · 전체 회원 · 운영진·관리자 수 | `memberships`, `profiles` |
+| 가입 신청 관리 | 상태 탭(승인 대기/전체/승인 완료/반려·정지), 신청자·연락처·소속·지역·희망 유형·신청일·상태 표시 | `GET /rest/v1/memberships?select=*&order=created_at.desc` |
+| 승인 | 권한(정회원/운영진)과 유효기간(기본 다음 해 12-31)을 정해 승인 | `PATCH memberships` (status=approved, expires) → `PATCH profiles` (role) → `INSERT audit_log` |
+| 반려 | 확인 단계를 거쳐 반려 처리 | `PATCH memberships` (status=rejected) → `INSERT audit_log` |
+| 회원·권한 관리 | 이름·이메일 검색, 역할 배지, 권한 변경(승인 대기/정회원/운영진/최고 관리자) | `GET /rest/v1/profiles?select=*` → `PATCH profiles` (role) |
+| 변경 기록 | 최근 12건의 승인·반려·권한 변경 | `GET /rest/v1/audit_log?select=*&order=created_at.desc&limit=12` |
+
+- 본인 계정 행은 권한 변경이 잠깁니다(스스로 강등 방지). 최고 관리자가 한 명뿐일 때 마지막 관리자를 강등하는 요청도 화면에서 막습니다. 서버 쪽에서는 `protect_profile_role` 트리거와 `admin profile all` RLS 정책이 같은 규칙을 강제합니다.
+- 남의 권한을 `admin` 으로 올리거나 `admin` 을 내리는 경우에는 한 번 더 확인 단계를 거칩니다.
+- 시간은 Supabase(UTC) 값을 한국 시간으로 바꿔 표시합니다.
+- 로그인한 관리자에게는 `#account` 프로필 카드에 **관리자 페이지** 버튼과 하단 **Administration** 배너가 함께 보입니다.
+
+## 11. 남은 구글 로그인 연결 절차
 
 사용자 본인의 계정 인증이 필요합니다.
 
