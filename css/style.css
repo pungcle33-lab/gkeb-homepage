@@ -1437,6 +1437,44 @@ select:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px rgba(32,36,3
 .sched-meta i{font-style:normal;font-family:var(--latin);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:#a8813f;margin-right:8px}
 .sched-link{margin-top:16px}
 
+/* 일정 카드 포스터 갤러리 + 크게 보기 */
+.sched-gallery{margin-top:16px;max-width:780px}
+.sched-gallery__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;justify-content:start}
+.sched-gallery--one{max-width:200px}
+.sched-gallery--one .sched-gallery__grid{grid-template-columns:minmax(0,190px)}
+.sched-gallery--two{max-width:266px}
+.sched-gallery--two .sched-gallery__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sched-shot{position:relative;display:block;padding:0;border:1px solid var(--line);background:#f1efe7;overflow:hidden;cursor:zoom-in;aspect-ratio:4/5}
+.sched-shot img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .35s var(--ease)}
+.sched-shot:hover img,.sched-shot:focus-visible img{transform:scale(1.04)}
+.sched-shot:hover,.sched-shot:focus-visible{border-color:var(--ink);outline:none}
+.sched-shot__n{position:absolute;right:5px;top:5px;min-width:17px;padding:1px 4px;background:rgba(18,20,18,.72);color:#fff;font-family:var(--latin);font-size:9.5px;letter-spacing:.04em;text-align:center}
+.sched-gallery__hint{margin-top:8px;font-size:11.5px;color:var(--muted);letter-spacing:.01em}
+.sched-item.is-past .sched-shot{cursor:default}
+
+.evlight{position:fixed;inset:0;z-index:420;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:clamp(46px,5vh,58px) clamp(12px,3vw,32px) clamp(16px,3vh,26px);background:rgba(12,14,12,.93);overflow:auto}
+.evlight[hidden]{display:none}
+.evlight__stage{display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+.evlight__img{display:block;width:auto;height:auto;max-width:min(92vw,720px);max-height:72vh;object-fit:contain;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.evlight__x{position:fixed;top:14px;right:16px;width:40px;height:40px;border:1px solid rgba(246,245,239,.35);background:rgba(0,0,0,.3);color:#f6f5ef;font-size:15px;line-height:1;cursor:pointer}
+.evlight__x:hover{border-color:var(--orange);color:var(--orange)}
+.evlight__bar{display:flex;align-items:center;gap:18px;color:#f6f5ef}
+.evlight__nav{width:40px;height:40px;border-radius:50%;border:1px solid rgba(246,245,239,.4);background:transparent;color:#f6f5ef;font-size:22px;line-height:1;cursor:pointer;transition:border-color .2s,color .2s}
+.evlight__nav:hover:not(:disabled){border-color:var(--orange);color:var(--orange)}
+.evlight__nav:disabled{opacity:.22;cursor:default}
+.evlight__count{font-family:var(--latin);font-size:12px;letter-spacing:.14em;min-width:52px;text-align:center}
+.evlight__cap{margin:0;max-width:62ch;color:rgba(246,245,239,.78);font-size:12.5px;line-height:1.6;text-align:center;word-break:keep-all}
+.evlight__thumbs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:min(92vw,720px)}
+.evlight__thumb{width:42px;aspect-ratio:4/5;padding:0;border:1px solid rgba(246,245,239,.24);background:#000;overflow:hidden;cursor:pointer;opacity:.55;transition:opacity .2s,border-color .2s}
+.evlight__thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.evlight__thumb.is-on{opacity:1;border-color:var(--orange)}
+@media (max-width:640px){
+  .sched-gallery__grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:6px}
+  .sched-gallery--one .sched-gallery__grid{grid-template-columns:minmax(0,150px)}
+  .evlight__img{max-height:64vh}
+  .evlight__thumb{width:36px}
+}
+
 /* ── 관리자: 협회 일정 관리 ─────────────────────────────────────────── */
 .adm-evform{
   display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;

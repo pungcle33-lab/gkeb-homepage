@@ -31,11 +31,20 @@
     "event_date": "2027-01-17",
     "end_date": null,
     "date_label": null,
-    "time_text": "13:00",
-    "location": "광주 아이와즈 (광주 광산구 상완길 71, 3층)",
+    "time_text": "13:00 - 20:00",
+    "location": "광주 아이와즈 (광주 광산구 상완길 71 3층)",
     "category": "세미나",
     "description": "2027 뷰티트렌드 No.1 IN 광주 세미나입니다. 아래 신청 링크에서 접수할 수 있습니다.",
     "link_url": "https://naver.me/GhwTm00s",
+    "image_url": "assets/events/2027-01-17-gwangju-01.jpg",
+    "images": [
+      { "src": "assets/events/2027-01-17-gwangju-01.jpg", "thumb": "assets/events/2027-01-17-gwangju-01-thumb.jpg", "alt": "2027 뷰티트렌드 No.1 IN 광주 메인 포스터 — 박은주·이연우·이주은·이다늬 4인 연사" },
+      { "src": "assets/events/2027-01-17-gwangju-02.jpg", "thumb": "assets/events/2027-01-17-gwangju-02-thumb.jpg", "alt": "박은주 · 미니타투" },
+      { "src": "assets/events/2027-01-17-gwangju-03.jpg", "thumb": "assets/events/2027-01-17-gwangju-03-thumb.jpg", "alt": "이연우 · 선택받는 뷰티샵의 조건" },
+      { "src": "assets/events/2027-01-17-gwangju-04.jpg", "thumb": "assets/events/2027-01-17-gwangju-04-thumb.jpg", "alt": "이주은 · 애니메 속눈썹 연장" },
+      { "src": "assets/events/2027-01-17-gwangju-05.jpg", "thumb": "assets/events/2027-01-17-gwangju-05-thumb.jpg", "alt": "이다늬 · 입술" },
+      { "src": "assets/events/2027-01-17-gwangju-06.jpg", "thumb": "assets/events/2027-01-17-gwangju-06-thumb.jpg", "alt": "2027 뷰티트렌드 IN 광주 프로그램표 — 4 speakers · 4 topics" }
+    ],
     "is_public": true
   },
   {
@@ -44,11 +53,16 @@
     "event_date": "2027-01-24",
     "end_date": null,
     "date_label": null,
-    "time_text": "13:00",
-    "location": "광주 (장소 추후 공지)",
+    "time_text": "13:00 - 16:00",
+    "location": "대구",
     "category": "세미나",
-    "description": "속눈썹펌의 기본을 다시 정리하는 세미나입니다. 장소는 추후 공지됩니다.",
-    "link_url": null,
+    "description": "속눈썹펌, 왜 배운 대로 안 될까? (onesome뷰티 × poppy뷰티) · 롯드 선정부터 연화·컬 유지 10가지 핵심 Q&A · 참가비 2만 원(정회원 무료)",
+    "link_url": "https://naver.me/xRgzRAEI",
+    "image_url": "assets/events/2027-01-24-lash-01.jpg",
+    "images": [
+      { "src": "assets/events/2027-01-24-lash-01.jpg", "thumb": "assets/events/2027-01-24-lash-01-thumb.jpg", "alt": "속눈썹펌 세미나 메인 포스터 — 1월 24일 오후 1시-4시, onesome뷰티 × poppy뷰티" },
+      { "src": "assets/events/2027-01-24-lash-02.jpg", "thumb": "assets/events/2027-01-24-lash-02-thumb.jpg", "alt": "속눈썹펌 세미나 커리큘럼 — 알고 나면 달라지는 속눈썹펌의 기본 Q&A 10가지" }
+    ],
     "is_public": true
   },
   {

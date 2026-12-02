@@ -3,7 +3,7 @@
 import os
 from playwright.sync_api import sync_playwright
 
-BASE = "https://pungcle33-lab.github.io/gkeb-homepage/?v=20261202f"
+BASE = "https://pungcle33-lab.github.io/gkeb-homepage/?v=20261202g"
 OUT = "/workspace/gkeb-schedule-verify"
 os.makedirs(OUT, exist_ok=True)
 

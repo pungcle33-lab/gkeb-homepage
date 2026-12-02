@@ -183,6 +183,14 @@ gkeb-site-v2/
 - 관리자 페이지(`#admin`)에 **협회 일정 관리** 섹션: 제목·시작일·종료일·표시 날짜 문구·시간·분류·장소·설명·링크·공개 여부를 입력해 추가하고, 목록에서 2단계 확인 후 삭제합니다. 변경은 `audit_log` 에 `event.create`·`event.delete` 로 기록됩니다.
 - 스키마·기본 7건 시드: `docs/events-setup.sql` (Supabase SQL Editor에서 실행).
 
+### 일정 포스터 갤러리 — 2026-12-02 추가
+
+- 일정 데이터에 `image_url`(대표 포스터), `images`(`[{src, thumb, alt}]`) 필드를 둡니다. `#schedule` 카드에서 썸네일을 누르면 **라이트박스**(크게 보기)가 열리고, ‹ ›·방향키·하단 썸네일로 넘겨 볼 수 있습니다. `images`가 문자열(JSON)이어도 읽습니다.
+- 포스터 파일은 `assets/events/`에 웹 최적화(긴 변 1000px JPEG + 440px 썸네일)해 둡니다. 예: `2027-01-24-lash-01.jpg` / `-thumb.jpg`.
+- Supabase `public.events` 행에 이미지 정보가 없으면, 같은 `event_date`의 `data/events.json` 항목에서 `images`·`image_url`만 채워 렌더링합니다(포스터는 저장소 정적 자산이라 DB와 무관하게 배포됩니다). `docs/events-setup.sql`에는 `image_url text`, `images jsonb` 컬럼과 마이그레이션(`alter table ... add column if not exists`)이 들어 있습니다.
+- 2027-01-17 광주 세미나(포스터 6장), 2027-01-24 속눈썹펌 세미나(포스터 2장)에 적용했습니다.
+- 검증 스크립트: `tools/verify_event_gallery.py`(로컬), `tools/live_shots.py`(배포 화면).
+
 ## 남은 일 (다음 단계)
 
 1. Supabase 프로젝트 생성 후 `config.js` 값 입력 → 회원가입·승인·자료실 실제 연동.

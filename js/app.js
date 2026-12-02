@@ -98,6 +98,97 @@
   $('#modalClose')?.addEventListener('click', closeModal);
   modal?.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
+  /* ── 일정 포스터 라이트박스 ─────────────────────────────────────────── */
+  let lb = null;
+  let lbItems = [];
+  let lbIndex = 0;
+
+  function eventImageList(e) {
+    let raw = e?.images;
+    if (typeof raw === 'string') { try { raw = JSON.parse(raw); } catch { raw = null; } }
+    const list = Array.isArray(raw) ? raw : [];
+    const items = list
+      .map((it, i) => {
+        if (!it) return null;
+        if (typeof it === 'string') return { src: it, thumb: it, alt: '' };
+        const src = it.src || it.url || '';
+        if (!src) return null;
+        return { src, thumb: it.thumb || src, alt: it.alt || it.caption || '' };
+      })
+      .filter(Boolean);
+    if (!items.length && e?.image_url) items.push({ src: e.image_url, thumb: e.image_url, alt: e.title || '' });
+    return items;
+  }
+
+  function lbRender() {
+    if (!lb || !lbItems.length) return;
+    const it = lbItems[lbIndex];
+    lb.querySelector('.evlight__img').src = it.src;
+    lb.querySelector('.evlight__img').alt = it.alt || '';
+    lb.querySelector('.evlight__count').textContent = `${lbIndex + 1} / ${lbItems.length}`;
+    lb.querySelector('.evlight__cap').textContent = it.alt || '';
+    lb.querySelector('.evlight__cap').hidden = !it.alt;
+    lb.querySelectorAll('.evlight__nav').forEach(b => { b.disabled = lbItems.length < 2; });
+    lb.querySelectorAll('.evlight__thumb').forEach((b, i) => b.classList.toggle('is-on', i === lbIndex));
+  }
+
+  function lbGo(step) {
+    if (lbItems.length < 2) return;
+    lbIndex = (lbIndex + step + lbItems.length) % lbItems.length;
+    lbRender();
+  }
+
+  function lbClose() {
+    if (!lb) return;
+    lb.hidden = true;
+    document.body.classList.remove('no-scroll');
+  }
+
+  function openEventGallery(e, index = 0) {
+    lbItems = eventImageList(e);
+    if (!lbItems.length) return;
+    if (!lb) {
+      lb = document.createElement('div');
+      lb.className = 'evlight';
+      lb.hidden = true;
+      lb.setAttribute('role', 'dialog');
+      lb.setAttribute('aria-modal', 'true');
+      lb.setAttribute('aria-label', '일정 포스터 크게 보기');
+      lb.innerHTML = `
+        <button type="button" class="evlight__x" aria-label="닫기">✕</button>
+        <div class="evlight__stage"><img class="evlight__img" alt=""></div>
+        <div class="evlight__bar">
+          <button type="button" class="evlight__nav evlight__nav--prev" aria-label="이전 포스터">‹</button>
+          <span class="evlight__count"></span>
+          <button type="button" class="evlight__nav evlight__nav--next" aria-label="다음 포스터">›</button>
+        </div>
+        <p class="evlight__cap"></p>
+        <div class="evlight__thumbs"></div>`;
+      document.body.appendChild(lb);
+      lb.querySelector('.evlight__x').addEventListener('click', lbClose);
+      lb.querySelector('.evlight__stage').addEventListener('click', ev => { if (ev.target === lb.querySelector('.evlight__stage')) lbClose(); });
+      lb.querySelector('.evlight__nav--prev').addEventListener('click', () => lbGo(-1));
+      lb.querySelector('.evlight__nav--next').addEventListener('click', () => lbGo(1));
+      document.addEventListener('keydown', ev => {
+        if (!lb || lb.hidden) return;
+        if (ev.key === 'Escape') lbClose();
+        else if (ev.key === 'ArrowLeft') lbGo(-1);
+        else if (ev.key === 'ArrowRight') lbGo(1);
+      });
+    }
+    lb.querySelector('.evlight__thumbs').innerHTML = lbItems.map((it, i) =>
+      `<button type="button" class="evlight__thumb" data-lb-i="${i}" aria-label="${esc(it.alt || (i + 1) + '번째 포스터')}"><img src="${esc(it.thumb)}" alt="" loading="lazy"></button>`).join('');
+    lb.querySelectorAll('.evlight__thumb').forEach(b => b.addEventListener('click', () => {
+      lbIndex = Number(b.dataset.lbI) || 0;
+      lbRender();
+    }));
+    lbIndex = Math.max(0, Math.min(index, lbItems.length - 1));
+    lb.hidden = false;
+    document.body.classList.add('no-scroll');
+    lbRender();
+  }
+  window.GKEB_EVENT_GALLERY = openEventGallery;
+
   /* ── 데이터 ─────────────────────────────────────────────────────────── */
   const loadJSON = async url => {
     const res = await fetch(url, { cache: 'no-store' });
@@ -502,6 +593,21 @@
     }));
   }
 
+  function schedGalleryHTML(e) {
+    const imgs = eventImageList(e);
+    if (!imgs.length) return '';
+    const shots = imgs.map((it, i) => `
+      <button type="button" class="sched-shot" data-ev-shot="${i}" data-event-id="${esc(e.id || '')}" aria-label="${esc(it.alt || `포스터 ${i + 1} 크게 보기`)}">
+        <img src="${esc(it.thumb)}" alt="${esc(it.alt || '')}" loading="lazy">
+        <span class="sched-shot__n">${i + 1}</span>
+      </button>`).join('');
+    const mod = imgs.length === 1 ? ' sched-gallery--one' : (imgs.length === 2 ? ' sched-gallery--two' : '');
+    return `<div class="sched-gallery${mod}">
+      <div class="sched-gallery__grid">${shots}</div>
+      <p class="sched-gallery__hint">포스터 ${imgs.length}장 · 이미지를 누르면 크게 볼 수 있습니다.</p>
+    </div>`;
+  }
+
   function schedItemHTML(e) {
     const blk = eventDateBlock(e);
     const past = isPastEvent(e);
@@ -522,6 +628,7 @@
           <span><i>일시</i>${esc(eventWhen(e))}${time && !e.date_label ? ` · ${esc(time)}` : ''}</span>
           ${place ? `<span><i>장소</i>${esc(place)}</span>` : ''}
         </div>
+        ${schedGalleryHTML(e)}
         ${link ? `<a class="btn btn--sm sched-link" href="${esc(link)}" target="_blank" rel="noopener">신청 · 안내 링크 <span class="arw">↗</span></a>` : ''}
       </div>
     </article>`;
@@ -556,6 +663,12 @@
         <div class="sched-group__head"><b>${esc(monthLabel(g.key))}</b><span>${g.items.length}개 일정</span></div>
         ${g.items.map(schedItemHTML).join('')}
       </section>`).join('');
+
+    $$('[data-ev-shot]', list).forEach(b => b.addEventListener('click', () => {
+      const ev = state.events.find(x => String(x.id || '') === b.dataset.eventId);
+      if (!ev) return;
+      openEventGallery(ev, Number(b.dataset.evShot) || 0);
+    }));
 
     $('#schedCount').textContent = rows.length;
     const bits = [];
@@ -592,9 +705,27 @@
     }).join('');
   }
 
-  /* Supabase events → 실패하면 data/events.json */
+  /* Supabase events → 실패하면 data/events.json.
+     포스터는 저장소 정적 자산(assets/events)이라, DB 행에 이미지 정보가 없으면
+     같은 날짜의 data/events.json 항목에서 images·image_url 만 채워 넣는다. */
+  function withStaticImages(rows, staticRows) {
+    if (!Array.isArray(staticRows) || !staticRows.length) return rows;
+    const byDate = new Map();
+    staticRows.forEach(s => {
+      if (s && s.event_date && eventImageList(s).length) byDate.set(ymd(s.event_date), s);
+    });
+    return rows.map(e => {
+      if (eventImageList(e).length) return e;
+      const s = byDate.get(ymd(e.event_date));
+      if (!s) return e;
+      return { ...e, image_url: s.image_url || e.image_url || null, images: s.images || e.images || [] };
+    });
+  }
+
   async function loadEvents() {
     const sb = cfg.supabase || {};
+    const staticRows = await loadJSON('data/events.json').catch(() => []);
+    let rows = null;
     if (sb.url && sb.anonKey) {
       try {
         const res = await fetch(`${String(sb.url).replace(/\/+$/, '')}/rest/v1/events?select=*&order=event_date.asc`, {
@@ -602,13 +733,13 @@
           headers: { apikey: sb.anonKey, Authorization: `Bearer ${sb.anonKey}` }
         });
         if (res.ok) {
-          const rows = await res.json();
-          if (Array.isArray(rows)) return rows.filter(e => e.is_public !== false);
+          const data = await res.json();
+          if (Array.isArray(data)) rows = data;
         }
       } catch { /* 아래 정적 파일로 대체 */ }
     }
-    const rows = await loadJSON('data/events.json').catch(() => []);
-    return Array.isArray(rows) ? rows.filter(e => e.is_public !== false) : [];
+    if (!rows) rows = Array.isArray(staticRows) ? staticRows : [];
+    return withStaticImages(rows, staticRows).filter(e => e.is_public !== false);
   }
 
   /* ── FAQ ────────────────────────────────────────────────────────────── */
