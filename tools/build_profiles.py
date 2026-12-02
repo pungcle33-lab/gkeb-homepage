@@ -68,11 +68,13 @@ def main():
         if img is None:
             raise SystemExit('원본을 찾을 수 없습니다: ' + path)
         x0, y0, x1, y1 = spec['box']
-        img = inpaint_text(img)
+        if spec.get('clean', True):
+            img = inpaint_text(img)
         crop = img[y0:y1, x0:x1]
         crop = cv2.resize(crop, CANVAS, interpolation=cv2.INTER_LANCZOS4)
-        crop = inpaint_text(crop, x_frac=0.32, y_frac=0.92)
-        crop = edge_vignette(crop)
+        if spec.get('clean', True):
+            crop = inpaint_text(crop, x_frac=0.32, y_frac=0.92)
+            crop = edge_vignette(crop)
         out = Image.fromarray(cv2.cvtColor(cv2.resize(crop, FINAL, interpolation=cv2.INTER_AREA), cv2.COLOR_BGR2RGB))
         out.save(os.path.join(OUT, f'profile-{name}.jpg'), quality=90, optimize=True)
     print('profiles:', len(crops))
