@@ -203,9 +203,15 @@
           region: data.region, type: data.type, status: 'pending'
         }
       });
-      profile = { ...(profile || {}), ...data, status: 'pending', role: 'pending' };
+      /* 신청 정보만 반영한다. 계정 이름·권한은 profiles 값을 유지한다
+         (관리자·운영진이 신청 폼을 제출해도 권한 화면이 잠기지 않도록) */
+      profile = {
+        ...(profile || {}),
+        phone: data.phone, organization: data.organization, region: data.region, type: data.type,
+        status: 'pending'
+      };
     } else if (demo) {
-      demo = { ...demo, ...data, status: 'pending', role: 'pending' };
+      demo = { ...demo, phone: data.phone, organization: data.organization, region: data.region, type: data.type, status: 'pending', role: demo.role || 'pending' };
       store.set(DEMO_KEY, demo);
     }
     render();
@@ -449,10 +455,24 @@
     confirm: null    // { kind:'reject'|'role', id, value }
   };
 
-  const d10 = v => String(v || '').slice(0, 10).replace(/-/g, '.');
-  const dtime = v => {
+  /* 날짜·시간은 한국 시간(Asia/Seoul)으로 표시한다. Supabase 는 UTC 로 저장한다. */
+  const kstParts = (d, opts) => Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', hourCycle: 'h23', ...opts })
+      .formatToParts(d).map(p => [p.type, p.value])
+  );
+  const d10 = v => {
     const s = String(v || '');
-    return s ? `${s.slice(5, 10).replace('-', '.')} ${s.slice(11, 16)}` : '';
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s.replace(/-/g, '.');
+    const d = new Date(s);
+    if (!s || Number.isNaN(d.getTime())) return '';
+    const p = kstParts(d, { year: 'numeric', month: '2-digit', day: '2-digit' });
+    return `${p.year}.${p.month}.${p.day}`;
+  };
+  const dtime = v => {
+    const d = new Date(String(v || ''));
+    if (!v || Number.isNaN(d.getTime())) return '';
+    const p = kstParts(d, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return `${p.month}.${p.day} ${p.hour}:${p.minute}`;
   };
   const defaultExpires = () => `${new Date().getFullYear() + 1}-12-31`;
   const isAdminUser = () => Boolean(configured && session && profile?.role === 'admin');
