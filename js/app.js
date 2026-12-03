@@ -1004,6 +1004,7 @@
     if (!filmFrame || !id) return;
     filmFrame.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="GKEB 소개 영상 — 글로벌대한뷰티기술교육 협회 GKEB 세계로 나아가는 K뷰티" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
     filmFrame.classList.add('is-playing');
+    filmFrame.closest('.film')?.classList.add('is-playing');
   });
 
   /* ── 부트스트랩 ─────────────────────────────────────────────────────── */
