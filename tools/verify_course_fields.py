@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8791
 LIVE = "https://pungcle33-lab.github.io/gkeb-homepage/"
 OUT = "/workspace/gkeb-course-fields-verify"
-CACHE = "20261202k"
+CACHE = "20261203b"
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -37,15 +37,16 @@ def serve():
 
 
 def check_live(data):
-    assert len(data) == 94, f"과정 수 {len(data)}"
+    assert len(data) == 95, f"과정 수 {len(data)}"
     cats = {}
     for c in data:
         cats[c["category"]] = cats.get(c["category"], 0) + 1
-    assert cats.get("소묘") == 4, f"소묘 {cats.get('소묘')}"
+    assert cats.get("소묘") == 5, f"소묘 {cats.get('소묘')}"
     assert cats.get("PMU · 반영구") == 27, f"PMU {cats.get('PMU · 반영구')}"
     assert cats.get("왁싱") == 3, f"왁싱 {cats.get('왁싱')}"
     assert not any(c["instructor"] == "박은주" and c["category"] == "왁싱" for c in data), "박은주 왁싱 남음"
     titles = [c["title"] for c in data if c["category"] == "소묘"]
+    assert "고무판 머신 소묘" in titles, "고무판 머신 소묘 없음"
     print("소묘 과정:", titles)
 
 
@@ -56,7 +57,7 @@ def shoot(page, base, mobile=False, tag=""):
     chips = page.locator("#courseChips .chip")
     chip_texts = [chips.nth(i).inner_text().replace("\n", " ") for i in range(chips.count())]
     print(f"[{tag}] 결과줄:", page.locator("#courseCount").inner_text(), "| 칩:", " / ".join(chip_texts))
-    assert page.locator("#courseCount").inner_text().strip() == "94", "결과줄 94 아님"
+    assert page.locator("#courseCount").inner_text().strip() == "95", "결과줄 95 아님"
     assert any(t.startswith("소묘") for t in chip_texts), "소묘 칩 없음"
     # 왁싱 필터 → 박은주 하드 왁싱 없어야 함
     page.locator('#courseChips .chip', has_text="왁싱").first.click()
@@ -70,7 +71,7 @@ def shoot(page, base, mobile=False, tag=""):
     page.locator('#courseChips .chip', has_text="소묘").first.click()
     page.wait_for_timeout(500)
     so = page.locator("#courseGrid .course")
-    assert so.count() == 4, f"소묘 카드 {so.count()}개"
+    assert so.count() == 5, f"소묘 카드 {so.count()}개"
     print(f"[{tag}] 소묘 카드:", [t.replace("\n", " / ")[:80] for t in so.all_inner_texts()])
     assert page.locator("#courseFilterLabel").inner_text().strip() == "· 소묘"
     so.first.scroll_into_view_if_needed()
