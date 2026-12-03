@@ -65,7 +65,7 @@
   window.addEventListener('scroll', setHeader, { passive: true });
   window.addEventListener('resize', setHeader);
   /* 로그인·로그아웃·승인 권한 변경 시 자료실 접근 권한을 다시 그린다 */
-  window.addEventListener('gkeb:authchange', () => renderDocGrids());
+  window.addEventListener('gkeb:authchange', () => { renderDocGrids(); renderVideos(true); });
   window.addEventListener('gkeb:data', () => renderDocGrids());
 
   /* ── 모바일 메뉴 ────────────────────────────────────────────────────── */
@@ -98,6 +98,11 @@
   function closeModal() {
     if (typeof modal.close === 'function') modal.close(); else modal.removeAttribute('open');
   }
+  /* 닫힌 모달에 남은 삽입 영상(iframe)은 소리를 계속 내므로 비운다 */
+  modal?.addEventListener('close', () => {
+    const body = $('#modalBody');
+    if (body && body.querySelector('iframe')) body.innerHTML = '';
+  });
   $('#modalClose')?.addEventListener('click', closeModal);
   modal?.addEventListener('click', e => { if (e.target === modal) closeModal(); });
 
@@ -576,7 +581,100 @@
     $$('[data-office-locked]').forEach(el => { el.hidden = canView('officer'); });
   }
 
+  /* ── 운영진 전용 영상 ────────────────────────────────────────────────── */
+  /* 영상 주소(유튜브 ID)는 저장소·정적 JSON 에 없다. Supabase office_videos 표의
+     RLS 가 officer·admin 에게만 행을 내려주므로, 그 밖의 계정에서는 영상 주소가
+     내려오지 않고 카드도 그리지 않는다. */
+  const videoState = { rows: null, key: '' };
+
+  const videoDur = t => {
+    const m = String(t || '').match(/^(\d+):(\d{2})$/);
+    return m ? `${Number(m[1])}분 ${Number(m[2])}초` : String(t || '');
+  };
+  const ytThumb = (v, big) => `https://i.ytimg.com/vi/${encodeURIComponent(v.video_id)}/${big ? 'maxresdefault' : 'hqdefault'}.jpg`;
+
+  function videoCard(v) {
+    const dur = videoDur(v.duration);
+    return `<article class="video-card">
+      <button type="button" class="video-card__thumb" data-video-play="${esc(v.id)}" aria-label="${esc(v.title)} 영상 재생">
+        <img src="${esc(ytThumb(v, true))}" alt="" loading="lazy" data-thumb-fallback="${esc(ytThumb(v, false))}">
+        <span class="video-card__play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.6 5v14L19 12z"/></svg></span>
+        ${dur ? `<span class="video-card__dur">${esc(dur)}</span>` : ''}
+      </button>
+      <div class="video-card__body">
+        <span class="video-card__kind">Officer guide · ${esc(String(v.provider || 'youtube').toUpperCase())}</span>
+        <h3>${esc(v.title)}</h3>
+        <p>${esc(v.description || '')}</p>
+        <div class="video-card__foot">
+          <span class="asset__meta">${dur ? esc(dur) : '영상'} · 운영진 전용</span>
+          <button type="button" class="btn btn--ink btn--sm" data-video-play="${esc(v.id)}">영상 보기 <span class="arw">▶</span></button>
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function openVideo(v) {
+    if (!v || !canView(v.audience || 'officer')) return;
+    const youtube = String(v.provider || 'youtube') !== 'vimeo';
+    const id = encodeURIComponent(v.video_id);
+    const src = youtube
+      ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1`
+      : `https://player.vimeo.com/video/${id}?autoplay=1`;
+    const watch = youtube ? `https://youtu.be/${id}` : `https://vimeo.com/${id}`;
+    const dur = videoDur(v.duration);
+    openModal(`<div class="video-view">
+      <div class="video-view__stage"><iframe src="${src}" title="${esc(v.title)}"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>
+      <p class="sec-label" style="font-size:10.5px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase">Officer video</p>
+      <h3>${esc(v.title)}</h3>
+      <p class="meta">${esc(v.description || '')}${dur ? ` · ${esc(dur)}` : ''}</p>
+      <div class="actions">
+        <a class="btn btn--line" href="${watch}" target="_blank" rel="noopener">${youtube ? 'YouTube' : 'Vimeo'}에서 열기 <span class="arw">↗</span></a>
+      </div>
+      <p class="meta" style="margin-top:14px">운영진 전용 영상입니다. 링크를 회원이나 외부에 전달하지 마세요.</p>
+    </div>`, true);
+  }
+
+  async function renderVideos(force = false) {
+    const grid = $('[data-video-grid]');
+    if (!grid) return;
+    const user = window.GKEB_AUTH?.currentUser?.() || null;
+    const key = user ? `${user.role}:${user.email || ''}` : 'guest';
+
+    if (!canView('officer')) {
+      videoState.rows = null; videoState.key = '';
+      grid.innerHTML = lockPanel('officer');
+      return;
+    }
+    if (force || videoState.rows === null || videoState.key !== key) {
+      videoState.key = key;
+      grid.innerHTML = '<p class="empty">영상을 불러오는 중입니다…</p>';
+      let rows = [];
+      try { rows = (await window.GKEB_AUTH?.officeVideos?.()) || []; } catch { rows = []; }
+      if (!canView('officer') || videoState.key !== key) return;
+      videoState.rows = Array.isArray(rows) ? rows : [];
+    }
+
+    const rows = (videoState.rows || []).filter(v => canView(v.audience || 'officer'));
+    if (!rows.length) {
+      grid.innerHTML = '<p class="empty">등록된 운영진 전용 영상이 없습니다.</p>';
+      return;
+    }
+    grid.innerHTML = rows.map(videoCard).join('');
+    $$('[data-video-play]', grid).forEach(el => el.addEventListener('click', e => {
+      e.preventDefault();
+      openVideo(rows.find(v => String(v.id) === el.dataset.videoPlay));
+    }));
+    $$('img[data-thumb-fallback]', grid).forEach(img => img.addEventListener('error', () => {
+      if (img.dataset.fallbackDone) return;
+      img.dataset.fallbackDone = '1';
+      img.src = img.dataset.thumbFallback;
+    }));
+  }
+
   function renderAssets() {
+    renderVideos();
     if (!state.assets) return;
     renderDocGrids();
 

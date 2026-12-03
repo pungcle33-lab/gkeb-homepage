@@ -1102,6 +1102,30 @@
     return `${base()}/storage/v1${data.signedURL}${suffix}`;
   }
 
+  /* ── 운영진 전용 영상 자료 ───────────────────────────────────────────── */
+  /* 영상 주소(유튜브 ID)는 저장소에 두지 않고 Supabase office_videos 표에만 있다.
+     표의 RLS 가 officer·admin 에게만 행을 내려주므로, 권한이 없는 계정은
+     영상 주소 자체를 받지 못한다. */
+  async function officeVideos() {
+    if (!configured || !session?.access_token) return [];
+    if (!['officer', 'admin'].includes(profile?.role)) return [];
+    const query = '/rest/v1/office_videos?select=id,title,description,provider,video_id,duration,sort&order=sort.asc';
+    const read = async () => {
+      const res = await fetch(base() + query, {
+        cache: 'no-store',
+        headers: { apikey: sb.anonKey, Authorization: `Bearer ${session.access_token}` }
+      });
+      const text = await res.text();
+      let data = null;
+      try { data = text ? JSON.parse(text) : null; } catch { data = null; }
+      return { res, data };
+    };
+    let { res, data } = await read();
+    if (res.status === 401 && await refreshSession()) ({ res, data } = await read());
+    if (!res.ok) return [];
+    return Array.isArray(data) ? data : [];
+  }
+
   /* ── 공개 API ──────────────────────────────────────────────────────── */
   window.GKEB_AUTH = {
     render,
@@ -1109,6 +1133,7 @@
     currentUser,
     signOut,
     docUrl,
+    officeVideos,
     isConfigured: configured
   };
 
