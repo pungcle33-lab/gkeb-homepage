@@ -354,6 +354,19 @@
     $('#courseFilterLabel').textContent = state.courseCat ? `· ${state.courseCat}` : '';
 
     $$('[data-course]', grid).forEach(b => b.addEventListener('click', () => openCourse(Number(b.dataset.course))));
+    applyThumbBackdrop(grid);
+  }
+
+  /* 썸네일 블러 배경 — 같은 사진을 배경으로 깔아, 사진 비율이 카드와 달라도 잘리지 않고 전체가 보이게 한다.
+     (이미지가 실제로 로드된 뒤에만 채우므로 추가 다운로드가 없고 지연 로딩도 유지된다) */
+  function applyThumbBackdrop(scope) {
+    $$('img', scope).forEach(img => {
+      const box = img.closest('.course__thumb, .mc-media');
+      if (!box) return;
+      const set = () => box.style.setProperty('--thumb-bg', `url("${img.currentSrc || img.src}")`);
+      if (img.complete && img.naturalWidth) set();
+      else img.addEventListener('load', set, { once: true });
+    });
   }
 
   function openCourse(index) {
@@ -381,6 +394,7 @@
         <a class="btn btn--line" href="mailto:${esc(cfg.contact?.email || '')}?subject=${encodeURIComponent('[GKEB] ' + c.title + ' 문의')}">이메일 문의</a>
       </div>
     </div>`);
+    applyThumbBackdrop($('#modalBody') || document);
   }
 
   $('#courseSearch')?.addEventListener('input', e => { state.courseQuery = e.target.value; renderCourses(); });
