@@ -83,19 +83,6 @@
     "is_public": true
   },
   {
-    "id": "seed-2027-01-marketing",
-    "title": "마케팅 세미나",
-    "event_date": "2027-01-31",
-    "end_date": null,
-    "date_label": "2027.01 예정",
-    "time_text": "일정 추후 공지",
-    "location": null,
-    "category": "세미나",
-    "description": "2027년 1월 중 개최 예정입니다. 일정이 확정되면 공지합니다.",
-    "link_url": null,
-    "is_public": true
-  },
-  {
     "id": "seed-2027-02-pmu",
     "title": "PMU 세미나",
     "event_date": "2027-02-28",
